@@ -86,6 +86,10 @@ local function suivre(tache: Instance)
 	if suivies[tache] then
 		return
 	end
+	-- streaming : une tache peut être retirée puis recréée chez le client, on l'oublie
+	tache.Destroying:Once(function()
+		suivies[tache] = nil
+	end)
 	local partie = partieSonore(tache)
 	if not partie then
 		return
