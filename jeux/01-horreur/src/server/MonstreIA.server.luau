@@ -31,7 +31,7 @@
 	Origine : ÉCRIT PAR CLAUDE
 	Auteur  : Romain Lesur
 	Date    : 2026-11-18 (refonte en modules : 2026-11-24 ; écoute et bruits de nettoyage, apparition au balai,
-	          réaction par stade de bruit : 2026-11-25)
+	          réaction par stade de bruit : 2026-11-25 ; envoi de MonstreVuJoueur à l'entrée en alerte : modifié : 2026-11-28)
 ]]
 
 local Players = game:GetService("Players")
@@ -49,6 +49,9 @@ local Partage = ReplicatedStorage:WaitForChild("Shared")
 local ATTRIBUT_AVERTISSEMENT = require(Partage:WaitForChild("Taches"):WaitForChild("ReglagesTaches")).ATTRIBUT_AVERTISSEMENT
 -- nombre de stades de bruit : le même que celui calculé par Server/Bruit et affiché par Client/Bruit
 local STADE_MAX = require(Partage:WaitForChild("Bruit"):WaitForChild("ReglagesBruit")).STADE_MAX
+
+-- RemoteEvents serveur -> client (MonstreVuJoueur : le client joue le cri et la secousse de détection)
+local Evenements = require(script.Parent:WaitForChild("Evenements"))
 
 local monstre = workspace:WaitForChild("MonstreRodin")
 local humanoid = monstre:FindFirstChildOfClass("Humanoid")
@@ -331,6 +334,11 @@ local function changerEtat(nouveau)
 	humanoid.WalkSpeed = def.vitesse
 	definirAttribut("Allure", def.allure)
 	definirAttribut("Etat", def.publie or nouveau)
+
+	-- une seule fois par poursuite : la reprise directe en « poursuite » ne passe pas par « alerte »
+	if nouveau == "alerte" and memoire.cible then
+		Evenements.MonstreVuJoueur:FireClient(memoire.cible)
+	end
 
 	if nouveau == "attente" or nouveau == "alerte" or nouveau == "soupcon" or nouveau == "ecoute" or nouveau == "attaque" then
 		deplacement.arreter()
