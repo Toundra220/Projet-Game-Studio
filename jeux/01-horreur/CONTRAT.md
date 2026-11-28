@@ -23,5 +23,5 @@
 
 **Propriété des fichiers** (un seul auteur par fichier)
 - A2 : `server/Vies.server.luau`, `server/Taches/Taches.server.luau` (remise à zéro), `server/MonstreIA.server.luau` + `server/Monstre/Perception.luau` (ignorer Invulnerable). En phase B, B2 reprend MonstreIA.
-- A4 : `client/Interface/*`. B1 : `client/Audio/*` et `shared/Sons.luau`. B2 : `client/SonsMonstre.client.luau`, `client/RetourMonstre.client.luau`, MonstreIA (envoi de MonstreVuJoueur). B3 : `client/Screamer/*`.
-- Orchestrateur : `shared/Reglages.luau`, `server/Evenements.luau`, ce fichier.
+- A4 : `client/Interface/*` (API : `EcranNoir.afficher(message, vies)`, `EcranNoir.masquer(fondu)`, `EcranFin.afficher()`, `EcranFin.masquer(fondu)`). B1 : `client/Audio/*` sauf `Lecteur.luau`, branchement des sons de nettoyage. B2 : `client/SonsMonstre.client.luau`, `client/RetourMonstre.client.luau`, MonstreIA (envoi de MonstreVuJoueur). B3 : `client/Screamer/*` (dont le cri d'attrapage).
+- Orchestrateur : `shared/Reglages.luau`, `shared/Sons.luau`, `server/Evenements.luau`, `client/Audio/Lecteur.luau` (création des sons, `nil` + warn si l'ID est vide), ce fichier.
