@@ -13,9 +13,9 @@
 ]]
 
 -- rbxassetid à coller après l'upload de assets/screamer/screamer_visage.png (ex. "rbxassetid://123456789")
-local IMAGE_VISAGE = ""
+local IMAGE_VISAGE = "rbxassetid://103838616185218"
 -- rbxassetid à coller après l'upload de assets/screamer/screamer_bouche.png
-local IMAGE_BOUCHE = ""
+local IMAGE_BOUCHE = "rbxassetid://128145970439682"
 
 local ContentProvider = game:GetService("ContentProvider")
 local GuiService = game:GetService("GuiService")
