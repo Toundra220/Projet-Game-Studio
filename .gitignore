@@ -12,6 +12,8 @@ secrets/
 cookies.txt
 *.token
 api-key*.txt
+# Configuration locale de l'outil ElevenLabs (peut contenir la clé)
+.elevenlabs/
 
 # ============================================================
 # Fichiers Roblox générés (le code source est dans src/)
