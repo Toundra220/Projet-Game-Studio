@@ -1,27 +1,37 @@
+--!strict
 --[[
-	Rôle    : vies des joueurs (conception : 3 vies ; attrapé = une vie perdue, on reprend sur place ;
-	          0 vie = la partie recommence).
-	          Écoute MonstreContact (émis par MonstreIA, côté serveur uniquement).
-	          Attributs du joueur (lus par le client RetourMonstre) :
-	            Vies (nombre)            : vies restantes
-	            Invulnerable (booléen)   : vrai pendant INVULNERABILITE secondes après une prise
-	          À 0 vie : émet ServerStorage.PartieEchoueeEvent(joueur), remet 3 vies et fait
-	          réapparaître le joueur au point de départ (le reste du « tout recommencer »,
-	          comme les tâches, sera branché quand le gestionnaire de tâches existera).
-	          Contrat repris du script désactivé ServerScriptService.MonstreIA_Complet.
+	Rôle    : vies des joueurs et enchaînement d'une prise par le monstre (voir jeux/01-horreur/CONTRAT.md).
+	          Écoute ReplicatedStorage.MonstreContact (BindableEvent émis par MonstreIA, serveur seulement).
+	          Attributs du Player (seule source de vérité, lus par le HUD et MonstreIA) :
+	            Vies (nombre)          : vies restantes
+	            Invulnerable (booléen) : vrai de la prise jusqu'à INVINCIBILITE_APRES_RETOUR s après le retour
+	          Prise (t = envoi de JoueurAttrape) : -1 vie, joueur figé (racine ancrée, pas de mort du Humanoid :
+	          il garde ses outils). S'il reste des vies : t + DUREE_SCREAMER + DELAI_TELEPORTATION, téléporté au
+	          SpawnLocation ; t + DUREE_SCREAMER + DUREE_ECRAN_NOIR, il reprend la main (Respawn).
+	          À 0 vie : PartieTerminee à t + DUREE_SCREAMER, puis à la fin de DUREE_GAME_OVER : 3 vies, taches
+	          remises à zéro (ServerStorage.ReinitialiserTaches), Respawn.
+	          Chaque prise a un numéro par joueur : un task.delay d'une prise abandonnée (joueur parti,
+	          personnage recréé) ne fait plus rien.
+	          L'ancien ServerStorage.PartieEchoueeEvent est retiré : personne ne l'écoutait (cherché dans src/
+	          et dans Studio le 2026-11-28 ; seul MonstreIA_Complet, désactivé, le créait aussi).
 	Origine : ÉCRIT PAR CLAUDE
 	Auteur  : Romain Lesur
-	Date    : 2026-11-24
+	Date    : 2026-11-24 (modifié : 2026-11-28, refait selon CONTRAT.md : screamer, écran noir, figer sans tuer)
 ]]
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
 
-local VIES_DEPART = 3
-local INVULNERABILITE = 4          -- secondes d'immunité après une prise
-local DELAI_REAPPARITION = 1.5     -- secondes entre la dernière vie perdue et la réapparition
+local Reglages = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Reglages"))
+local Evenements = require(script.Parent:WaitForChild("Evenements"))
 
+-- Absent de Reglages : marge au-dessus du spawn pour ne pas apparaître dans le sol (studs)
+local MARGE_SPAWN = 0.5
+-- Absent de Reglages : hauteur racine -> pieds si le personnage n'a pas de Humanoid lisible (studs, R15 standard)
+local HAUTEUR_RACINE_DEFAUT = 3
+
+-- Trouve l'événement s'il existe déjà, sinon le crée (plusieurs scripts peuvent démarrer dans n'importe quel ordre)
 local function trouverOuCreer(parent: Instance, nom: string): BindableEvent
 	local existant = parent:FindFirstChild(nom)
 	if existant and existant:IsA("BindableEvent") then
@@ -34,13 +44,180 @@ local function trouverOuCreer(parent: Instance, nom: string): BindableEvent
 end
 
 local contact = trouverOuCreer(ReplicatedStorage, "MonstreContact")
-local partieEchouee = trouverOuCreer(ServerStorage, "PartieEchoueeEvent")
+local reinitialiserTaches = trouverOuCreer(ServerStorage, "ReinitialiserTaches")
 
-local invulnerableJusqua: { [Player]: number } = {}
+-- Une prise en cours (de la prise jusqu'à Respawn)
+type Prise = {
+	numero: number,
+	personnage: Model,
+	racine: BasePart?,      -- nil si le personnage n'avait pas de HumanoidRootPart
+	ancrageAvant: boolean,  -- état d'Anchored à remettre exactement en dé-figeant
+}
+
+local numeros: { [Player]: number } = {}    -- dernier numéro de séquence donné à chaque joueur
+local prises: { [Player]: Prise } = {}      -- prise en cours (absente sinon)
+
+-- Nouveau numéro : tout task.delay qui porte un ancien numéro devient sans effet
+local function nouveauNumero(joueur: Player): number
+	local numero = (numeros[joueur] or 0) + 1
+	numeros[joueur] = numero
+	return numero
+end
+
+-- Vrai si ce numéro est toujours le dernier et que le joueur est encore là
+local function estActuel(joueur: Player, numero: number): boolean
+	return joueur.Parent == Players and numeros[joueur] == numero
+end
+
+-- Fin de l'invincibilité, seulement si aucune nouvelle séquence n'a commencé entre-temps
+local function programmerFinInvincibilite(joueur: Player, numero: number)
+	task.delay(Reglages.INVINCIBILITE_APRES_RETOUR, function()
+		if estActuel(joueur, numero) then
+			joueur:SetAttribute("Invulnerable", false)
+		end
+	end)
+end
+
+-- Fige le joueur : racine ancrée (on ne touche pas à WalkSpeed, posée à chaque image par Sprint)
+local function figer(prise: Prise)
+	local racine = prise.racine
+	if racine then
+		racine.AssemblyLinearVelocity = Vector3.zero
+		racine.Anchored = true
+	end
+end
+
+-- Rend la main : remet Anchored comme avant, seulement si c'est encore ce personnage
+local function defiger(joueur: Player, prise: Prise)
+	local racine = prise.racine
+	if racine and racine.Parent and joueur.Character == prise.personnage then
+		racine.Anchored = prise.ancrageAvant
+		racine.AssemblyLinearVelocity = Vector3.zero
+	end
+end
+
+-- Téléporte au SpawnLocation (un peu au-dessus, tourné comme lui) ; sans spawn, le joueur reste sur place
+local function teleporterAuSpawn(prise: Prise)
+	local spawn = workspace:FindFirstChild("SpawnLocation")
+	if not (spawn and spawn:IsA("BasePart")) then
+		warn("Vies : workspace.SpawnLocation introuvable, le joueur reste où il a été attrapé")
+		return
+	end
+	local humanoid = prise.personnage:FindFirstChildOfClass("Humanoid")
+	local racine = prise.racine
+	local hauteur = HAUTEUR_RACINE_DEFAUT
+	if humanoid and racine then
+		hauteur = humanoid.HipHeight + racine.Size.Y / 2 -- des pieds au centre de la racine
+	end
+	local dessus = spawn.Size.Y / 2 + hauteur + MARGE_SPAWN
+	prise.personnage:PivotTo(spawn.CFrame * CFrame.new(0, dessus, 0))
+end
+
+-- Fin de l'écran noir (ou de l'écran de fin) : relance si plus de vie, dé-figer, Respawn, invincibilité
+local function terminer(joueur: Player, prise: Prise, partieFinie: boolean)
+	if partieFinie then
+		joueur:SetAttribute("Vies", Reglages.VIES_DEPART)
+		reinitialiserTaches:Fire(joueur) -- attention : touche les taches de TOUS les joueurs
+	end
+	defiger(joueur, prise)
+	prises[joueur] = nil
+	Evenements.Respawn:FireClient(joueur)
+	programmerFinInvincibilite(joueur, prise.numero)
+end
+
+local function surContact(joueur: unknown)
+	-- BindableEvent serveur : seul MonstreIA l'émet, mais on vérifie quand même ce qu'on reçoit
+	if typeof(joueur) ~= "Instance" or not (joueur :: Instance):IsA("Player") then
+		return
+	end
+	local j = joueur :: Player
+	if j.Parent ~= Players or j:GetAttribute("Invulnerable") == true then
+		return -- parti, ou déjà pris / encore invincible
+	end
+	local personnage = j.Character
+	local humanoid = personnage and personnage:FindFirstChildOfClass("Humanoid")
+	if not (personnage and humanoid and humanoid.Health > 0) then
+		return -- pas de corps vivant à attraper
+	end
+
+	-- Anti-doublon : posé avant tout le reste (deux contacts dans la même image -> le second s'arrête au-dessus)
+	j:SetAttribute("Invulnerable", true)
+
+	local vies = j:GetAttribute("Vies")
+	if type(vies) ~= "number" then
+		vies = Reglages.VIES_DEPART
+	end
+	local restantes = math.max(0, (vies :: number) - 1)
+	j:SetAttribute("Vies", restantes)
+	local partieFinie = restantes <= 0
+
+	local trouvee = personnage:FindFirstChild("HumanoidRootPart")
+	local racine: BasePart? = if trouvee and trouvee:IsA("BasePart") then trouvee else nil
+	local prise: Prise = {
+		numero = nouveauNumero(j),
+		personnage = personnage,
+		racine = racine,
+		ancrageAvant = if racine then racine.Anchored else false,
+	}
+	if prise.racine == nil then
+		warn(("Vies : %s n'a pas de HumanoidRootPart, il n'est pas figé"):format(j.Name))
+	end
+	prises[j] = prise
+
+	Evenements.JoueurAttrape:FireClient(j, restantes)
+	figer(prise)
+
+	-- Chaque étape vérifie que la prise est toujours la bonne (même numéro, même personnage)
+	local function encoreValide(): boolean
+		return estActuel(j, prise.numero) and j.Character == prise.personnage
+	end
+
+	if partieFinie then
+		task.delay(Reglages.DUREE_SCREAMER, function()
+			if encoreValide() then
+				Evenements.PartieTerminee:FireClient(j)
+			end
+		end)
+	end
+	task.delay(Reglages.DUREE_SCREAMER + Reglages.DELAI_TELEPORTATION, function()
+		if encoreValide() then
+			teleporterAuSpawn(prise) -- caché par l'écran noir ou l'écran de fin
+		end
+	end)
+	local duree = if partieFinie then Reglages.DUREE_GAME_OVER else Reglages.DUREE_ECRAN_NOIR
+	task.delay(Reglages.DUREE_SCREAMER + duree, function()
+		if encoreValide() then
+			terminer(j, prise, partieFinie)
+		end
+	end)
+end
+
+-- Personnage recréé pendant une prise (mort par autre chose, reset) : on abandonne la prise en cours
+-- (ses task.delay ne feront plus rien) et on la termine tout de suite sur le nouveau personnage.
+local function surPersonnage(joueur: Player, personnage: Model)
+	local prise = prises[joueur]
+	if not prise or prise.personnage == personnage then
+		return
+	end
+	prises[joueur] = nil
+	local numero = nouveauNumero(joueur)
+	local vies = joueur:GetAttribute("Vies")
+	if type(vies) ~= "number" or vies <= 0 then
+		joueur:SetAttribute("Vies", Reglages.VIES_DEPART)
+		reinitialiserTaches:Fire(joueur)
+	end
+	-- l'ancien personnage (ancré) est détruit par Roblox : rien à dé-figer sur le nouveau
+	Evenements.Respawn:FireClient(joueur) -- le client quitte l'écran noir / de fin
+	joueur:SetAttribute("Invulnerable", true)
+	programmerFinInvincibilite(joueur, numero)
+end
 
 local function initialiser(joueur: Player)
-	joueur:SetAttribute("Vies", VIES_DEPART)
+	joueur:SetAttribute("Vies", Reglages.VIES_DEPART)
 	joueur:SetAttribute("Invulnerable", false)
+	joueur.CharacterAdded:Connect(function(personnage)
+		surPersonnage(joueur, personnage)
+	end)
 end
 
 Players.PlayerAdded:Connect(initialiser)
@@ -48,50 +225,10 @@ for _, joueur in Players:GetPlayers() do
 	initialiser(joueur)
 end
 
+-- Le joueur part pendant une prise : on oublie tout (les task.delay voient joueur.Parent ~= Players)
 Players.PlayerRemoving:Connect(function(joueur)
-	invulnerableJusqua[joueur] = nil
+	numeros[joueur] = nil
+	prises[joueur] = nil
 end)
 
-contact.Event:Connect(function(joueur)
-	-- BindableEvent serveur : seul MonstreIA l'émet, mais on vérifie quand même ce qu'on reçoit
-	if typeof(joueur) ~= "Instance" or not joueur:IsA("Player") or joueur.Parent ~= Players then
-		return
-	end
-	local maintenant = os.clock()
-	if (invulnerableJusqua[joueur] or 0) > maintenant then
-		return
-	end
-	invulnerableJusqua[joueur] = maintenant + INVULNERABILITE
-	joueur:SetAttribute("Invulnerable", true)
-
-	local vies = joueur:GetAttribute("Vies")
-	if type(vies) ~= "number" then
-		vies = VIES_DEPART
-	end
-	vies = math.max(0, vies - 1)
-	joueur:SetAttribute("Vies", vies)
-
-	task.delay(INVULNERABILITE, function()
-		if joueur.Parent == Players and (invulnerableJusqua[joueur] or 0) <= os.clock() then
-			joueur:SetAttribute("Invulnerable", false)
-		end
-	end)
-
-	if vies <= 0 then
-		partieEchouee:Fire(joueur)
-		task.delay(DELAI_REAPPARITION, function()
-			if joueur.Parent ~= Players then
-				return
-			end
-			joueur:SetAttribute("Vies", VIES_DEPART)
-			local ok = pcall(function()
-				joueur:LoadCharacterAsync()
-			end)
-			if not ok then
-				pcall(function()
-					joueur:LoadCharacter() -- ancien nom, si LoadCharacterAsync n'est pas disponible
-				end)
-			end
-		end)
-	end
-end)
+contact.Event:Connect(surContact)

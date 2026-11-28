@@ -7,15 +7,20 @@
 	          - repart d'une tache propre (retire Progression et Nettoye),
 	          - force « sans collision » : le joueur et le monstre passent à travers, rien ne bloque le chemin.
 	          Compte les taches (attributs Total et Restantes sur le dossier) et écrit dans la Sortie
-	          chaque tache nettoyée. Aucune règle de jeu ici : le nettoyage est fait par les outils
+	          chaque tache nettoyée.
+	          Remise à zéro (fin de partie, émise par Vies.server) : BindableEvent ServerStorage.ReinitialiserTaches.
+	          Une tache nettoyée n'est pas détruite (Nettoyage.effacer la rend transparente, coupe CanQuery et
+	          sa lumière, retire le tag, pose Nettoye) : on remet ce qu'on avait noté en la préparant.
+	          Aucune règle de jeu ici : le nettoyage est fait par les outils
 	          (Outils/Utilisations/Nettoyage), le bruit est entendu par MonstreIA.
 	Origine : ÉCRIT PAR CLAUDE
 	Auteur  : Romain Lesur
-	Date    : 2026-11-25
+	Date    : 2026-11-25 (modifié : 2026-11-28, remise à zéro des taches)
 ]]
 
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerStorage = game:GetService("ServerStorage")
 
 local Partage = ReplicatedStorage:WaitForChild("Shared")
 local DefinitionsOutils = require(Partage:WaitForChild("Outils"):WaitForChild("DefinitionsOutils"))
@@ -31,6 +36,16 @@ if not dossier then
 end
 
 local actives: { [Instance]: string } = {} -- taches pas encore nettoyées, avec leur type
+local toutes: { [Instance]: string } = {}  -- toutes les taches préparées (nettoyées ou non), avec leur type
+
+-- Ce que Nettoyage.effacer change, noté à la préparation pour pouvoir le remettre
+type Sauvegarde = { instance: Instance, proprietes: { [string]: any } }
+local origines: { [Instance]: { Sauvegarde } } = {}
+local nettoyeA: { [Instance]: number } = {} -- os.clock() de la fin du nettoyage
+
+-- Absent de ReglagesTaches : le fondu d'effacement dure 0,8 s (DUREE_EFFACEMENT, locale à Nettoyage) ;
+-- une tache nettoyée il y a moins de MARGE_FONDU s est remise après, sinon le fondu en cours l'écraserait
+local MARGE_FONDU = 1
 local total = 0
 local restantes = 0
 
@@ -55,7 +70,7 @@ end
 
 local function preparer(objet: Instance)
 	local nomType = objet:GetAttribute(ReglagesTaches.ATTRIBUT_TYPE)
-	if nomType == nil or actives[objet] ~= nil then
+	if nomType == nil or toutes[objet] ~= nil then
 		return -- pas une tache, ou déjà prête
 	end
 
@@ -85,6 +100,23 @@ local function preparer(objet: Instance)
 		partie.CanQuery = true    -- les rayons de visée des outils doivent la toucher (LigneDeVue)
 	end
 
+	-- Valeurs d'origine (après les réglages ci-dessus) : ce que la remise à zéro devra remettre
+	local sauvegardes: { Sauvegarde } = {}
+	local elements: { Instance } = objet:GetDescendants()
+	table.insert(elements, objet)
+	for _, element in elements do
+		if element:IsA("BasePart") then
+			table.insert(sauvegardes, { instance = element, proprietes = {
+				Transparency = element.Transparency, CanQuery = element.CanQuery,
+				CanCollide = element.CanCollide, CanTouch = element.CanTouch } })
+		elseif element:IsA("Decal") or element:IsA("Texture") then
+			table.insert(sauvegardes, { instance = element, proprietes = { Transparency = element.Transparency } })
+		elseif element:IsA("Light") then
+			table.insert(sauvegardes, { instance = element, proprietes = { Brightness = element.Brightness, Enabled = element.Enabled } })
+		end
+	end
+	origines[objet] = sauvegardes
+
 	objet:SetAttribute(Outils.ATTRIBUT_DUREE, typeTache.duree * ReglagesTaches.multiplicateurDe(objet))
 	objet:SetAttribute(Outils.ATTRIBUT_FACTEUR_BRUIT, typeTache.facteurBruit)
 	objet:SetAttribute(Outils.ATTRIBUT_NETTOYE, nil)
@@ -92,6 +124,7 @@ local function preparer(objet: Instance)
 	CollectionService:AddTag(objet, Outils.TAG_NETTOYABLE)
 
 	actives[objet] = tostring(nomType)
+	toutes[objet] = tostring(nomType)
 	total += 1
 	restantes += 1
 	publierCompteurs()
@@ -108,6 +141,9 @@ end)
 
 -- Une tache détruite avant d'être nettoyée ne compte plus
 dossier.DescendantRemoving:Connect(function(descendant: Instance)
+	toutes[descendant] = nil
+	origines[descendant] = nil
+	nettoyeA[descendant] = nil
 	if actives[descendant] ~= nil then
 		actives[descendant] = nil
 		total -= 1
@@ -126,6 +162,7 @@ EvenementsServeur.obtenir().termine.Event:Connect(function(joueur: unknown, cibl
 		return
 	end
 	actives[tache] = nil
+	nettoyeA[tache] = os.clock()
 	restantes -= 1
 	publierCompteurs()
 	local nomJoueur = if typeof(joueur) == "Instance" then (joueur :: Instance).Name else "?"
@@ -134,6 +171,58 @@ EvenementsServeur.obtenir().termine.Event:Connect(function(joueur: unknown, cibl
 	if restantes == 0 then
 		print("[Taches] toutes les taches sont nettoyées")
 	end
+end)
+
+-- Remet une tache nettoyée comme au départ. L'ordre compte pour les clients (EffetsNettoyage,
+-- GouttesSlime) : apparence et attributs d'abord, le tag en dernier (ils relisent tout quand il revient).
+local function remettre(tache: Instance)
+	if toutes[tache] == nil or actives[tache] ~= nil then
+		return -- détruite entre-temps, ou déjà remise
+	end
+	for _, sauvegarde in origines[tache] or {} do
+		if sauvegarde.instance:IsDescendantOf(tache) or sauvegarde.instance == tache then
+			for nom, valeur in sauvegarde.proprietes do
+				(sauvegarde.instance :: any)[nom] = valeur
+			end
+		end
+	end
+	tache:SetAttribute(Outils.ATTRIBUT_NETTOYE, nil)
+	tache:SetAttribute(Outils.ATTRIBUT_PROGRESSION, 0) -- 0 et pas nil : le client repart de l'opacité d'origine
+	CollectionService:AddTag(tache, Outils.TAG_NETTOYABLE)
+	nettoyeA[tache] = nil
+	actives[tache] = toutes[tache]
+	restantes += 1
+	publierCompteurs()
+end
+
+-- Toutes les taches redeviennent sales (fin de partie). Touche TOUS les joueurs du serveur.
+local reinitialiser = ServerStorage:FindFirstChild("ReinitialiserTaches")
+if not (reinitialiser and reinitialiser:IsA("BindableEvent")) then
+	reinitialiser = Instance.new("BindableEvent")
+	reinitialiser.Name = "ReinitialiserTaches"
+	reinitialiser.Parent = ServerStorage
+end
+(reinitialiser :: BindableEvent).Event:Connect(function()
+	local maintenant = os.clock()
+	total = 0
+	for tache in toutes do
+		total += 1
+		if actives[tache] ~= nil then
+			-- pas encore nettoyée : on efface seulement le travail commencé
+			if tache:GetAttribute(Outils.ATTRIBUT_PROGRESSION) ~= nil then
+				tache:SetAttribute(Outils.ATTRIBUT_PROGRESSION, 0)
+			end
+		else
+			local attente = MARGE_FONDU - (maintenant - (nettoyeA[tache] or -math.huge))
+			if attente > 0 then
+				task.delay(attente, remettre, tache) -- son fondu d'effacement n'est pas fini
+			else
+				remettre(tache)
+			end
+		end
+	end
+	publierCompteurs()
+	print(("[Taches] remise à zéro : %d tache(s) à nettoyer sur %d"):format(restantes, total))
 end)
 
 -- Résumé au démarrage
