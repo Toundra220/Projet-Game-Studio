@@ -9,29 +9,30 @@
 	Date    : 2026-11-28
 ]]
 
+-- Uploadés le 2026-11-29. Variante _a choisie par défaut ; l'ID de la _b est en commentaire pour l'essayer.
 local Sons = {
 	-- Musiques (boucles)
-	AMBIANCE = nil,          -- ex. "rbxassetid://123456789"
-	POURSUITE = nil,
+	AMBIANCE = "rbxassetid://96055543161916",       -- musique_ambiance
+	POURSUITE = "rbxassetid://103581807703088",     -- musique_poursuite
 
 	-- Monstre
-	PAS_1 = nil,
-	PAS_2 = nil,
-	PAS_3 = nil,
-	PAS_COURSE = nil,
-	CRI_DETECTION = nil,
-	CRI_ATTRAPAGE = nil,
+	PAS_1 = "rbxassetid://91118681936013",          -- pas_monstre_1
+	PAS_2 = "rbxassetid://79081940858296",          -- pas_monstre_2
+	PAS_3 = "rbxassetid://90993555047126",          -- pas_monstre_3
+	PAS_COURSE = "rbxassetid://91328245071352",     -- pas_monstre_course
+	CRI_DETECTION = "rbxassetid://89365746308170",  -- cri_detection_a (b : 133931168153418)
+	CRI_ATTRAPAGE = "rbxassetid://139968257873273", -- cri_attrapage_a (b : 137366340129525)
 
 	-- Nettoyage
-	NETTOYAGE_SLIME = nil,
-	NETTOYAGE_SEC = nil,
-	TACHE_TERMINEE = nil,
+	NETTOYAGE_SLIME = "rbxassetid://82529878339252", -- nettoyage_slime_a (b : 85207309266590)
+	NETTOYAGE_SEC = "rbxassetid://87423624542883",   -- nettoyage_sec_a (b : 139115109717832)
+	TACHE_TERMINEE = "rbxassetid://86006113057568",  -- tache_terminee_a (b : 100311083976135)
 
-	-- Ambiances ponctuelles (facultatives)
-	VENT_1 = nil,
-	VENT_2 = nil,
-	CRAQUEMENT_1 = nil,
-	CRAQUEMENT_2 = nil,
+	-- Ambiances ponctuelles (facultatives, pas encore jouées par un script)
+	VENT_1 = "rbxassetid://125185717989930",        -- vent_a
+	VENT_2 = "rbxassetid://112489004167181",        -- vent_b
+	CRAQUEMENT_1 = "rbxassetid://104707248410101",  -- craquement_a
+	CRAQUEMENT_2 = "rbxassetid://129336180253243",  -- craquement_b
 }
 
 return Sons
