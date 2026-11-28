@@ -21,7 +21,11 @@ local Reglages = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("
 
 local PORTEE_TENSION = 45 -- en poursuite, la tension monte en dessous de cette distance
 -- accessibilité : option « effets réduits » (Reglages.REDUIRE_EFFETS) = secousse très atténuée
-local FACTEUR_EFFETS = Reglages.REDUIRE_EFFETS and Reglages.FACTEUR_EFFETS_REDUITS or 1
+-- (lu à chaque choc : le joueur peut cocher « réduire les animations » de Roblox en cours de partie)
+local GuiService = game:GetService("GuiService")
+local function facteurEffets(): number
+	return if Reglages.REDUIRE_EFFETS or GuiService.ReducedMotionEnabled then Reglages.FACTEUR_EFFETS_REDUITS else 1
+end
 local ANGLE_SECOUSSE_MAX = math.rad(Reglages.TREMBLEMENT_ANGLE_MAX_DEG)
 
 local joueur = Players.LocalPlayer
@@ -44,7 +48,7 @@ local tension = 0    -- 0..1 pendant une poursuite
 local tempsSecousse = 0
 
 local function ajouterTrauma(quantite)
-	trauma = math.clamp(trauma + quantite * FACTEUR_EFFETS, 0, 1) -- les chocs s'additionnent, sans dépasser 1
+	trauma = math.clamp(trauma + quantite * facteurEffets(), 0, 1) -- les chocs s'additionnent, sans dépasser 1
 end
 
 local function estMaCible()

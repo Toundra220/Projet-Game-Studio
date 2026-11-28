@@ -53,13 +53,15 @@ if not avecImages then
 	warn("Screamer : IMAGE_VISAGE / IMAGE_BOUCHE vides (images pas encore uploadées), repli sans image")
 end
 
--- Vrai quand on doit montrer la bouche : de plus en plus souvent, puis tout le temps à la fin.
+-- Vrai quand on doit montrer la bouche : alternance régulière, puis tout le temps à la fin.
+-- Rythme fixe (pas d'accélération) : il reste sous 3 cycles par seconde (WCAG 2.3.1).
 -- t = secondes depuis le début, duree = durée totale du screamer.
 local function choisirBouche(t: number, duree: number): boolean
 	local p = math.clamp(t / duree, 0, 1)
 	local phase = (t % (2 * Reglages.SCREAMER_PERIODE_BOUCHE)) / (2 * Reglages.SCREAMER_PERIODE_BOUCHE)
-	return p >= PART_FINALE_BOUCHE or phase >= 0.5 - 0.5 * p
+	return p >= PART_FINALE_BOUCHE or phase >= 0.5
 end
+assert(Reglages.SCREAMER_PERIODE_BOUCHE >= 1 / 6, "Screamer : SCREAMER_PERIODE_BOUCHE trop court (plus de 3 cycles par seconde)")
 -- Vérification au chargement : on commence sur le visage et on finit sur la bouche
 assert(not choisirBouche(0, Reglages.DUREE_SCREAMER), "Screamer : doit commencer sur le visage")
 assert(choisirBouche(Reglages.DUREE_SCREAMER, Reglages.DUREE_SCREAMER), "Screamer : doit finir sur la bouche")
