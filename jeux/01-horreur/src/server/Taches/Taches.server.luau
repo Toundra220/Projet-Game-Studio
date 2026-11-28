@@ -43,9 +43,9 @@ type Sauvegarde = { instance: Instance, proprietes: { [string]: any } }
 local origines: { [Instance]: { Sauvegarde } } = {}
 local nettoyeA: { [Instance]: number } = {} -- os.clock() de la fin du nettoyage
 
--- Absent de ReglagesTaches : le fondu d'effacement dure 0,8 s (DUREE_EFFACEMENT, locale à Nettoyage) ;
--- une tache nettoyée il y a moins de MARGE_FONDU s est remise après, sinon le fondu en cours l'écraserait
-local MARGE_FONDU = 1
+-- Une tache nettoyée il y a moins de MARGE_FONDU s est remise après, sinon le fondu d'effacement en cours l'écraserait
+local Nettoyage = require(script.Parent.Parent:WaitForChild("Outils"):WaitForChild("Utilisations"):WaitForChild("Nettoyage"))
+local MARGE_FONDU = Nettoyage.DUREE_EFFACEMENT + 0.2
 local total = 0
 local restantes = 0
 
@@ -222,7 +222,8 @@ end
 		end
 	end
 	publierCompteurs()
-	print(("[Taches] remise à zéro : %d tache(s) à nettoyer sur %d"):format(restantes, total))
+	-- pas de compte ici : les taches qui finissent leur fondu sont remises un peu plus tard
+	print(("[Taches] remise à zéro des %d taches"):format(total))
 end)
 
 -- Résumé au démarrage

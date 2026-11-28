@@ -37,6 +37,7 @@ export type Evenements = {
 }
 
 local Nettoyage = {}
+Nettoyage.DUREE_EFFACEMENT = DUREE_EFFACEMENT -- lu par Taches.server pour la remise à zéro
 
 -- Nombre fini d'un attribut de la cible, ou nil (absent, autre type, NaN, infini)
 local function nombreAttribut(cible: Instance, nom: string): number?
