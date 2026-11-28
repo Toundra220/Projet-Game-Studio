@@ -1,0 +1,31 @@
+{
+  "creature": "inhuman tall thin creature, dry rasping hollow timbre, like a bowed rusted metal wire mixed with a stretched dying breath, no words",
+  "sons": [
+    { "nom": "musique_ambiance", "cle": "AMBIANCE", "type": "musique", "duree": 75, "variantes": 1,
+      "prompt": "Dark slow tense ambient drone, abandoned haunted 18th century mansion, analog horror. Low sustained pads, distant creaking textures, no melody, no drums, very discreet. Continuous seamless texture from the very first second to the last, no attack, no fade, no ending, loopable. Instrumental." },
+    { "nom": "musique_poursuite", "cle": "POURSUITE", "type": "musique", "duree": 50, "variantes": 1,
+      "prompt": "Pulsing percussive dissonant chase music, analog horror, haunted mansion. Driving low heartbeat-like pulses, metallic scrapes, clashing dissonant strings, tension steadily rising, much more energy and urgency. Continuous, no ending, loopable. Instrumental." },
+    { "nom": "pas_monstre_1", "cle": "PAS_1", "type": "effet", "duree": 0.6, "variantes": 1,
+      "prompt": "Footstep of a very tall, very thin creature walking unnaturally: both feet land at the same time with a dry rough scraping drag on an old wooden parquet floor. Not a human step. Dry, no reverb." },
+    { "nom": "pas_monstre_2", "cle": "PAS_2", "type": "effet", "duree": 0.7, "variantes": 1,
+      "prompt": "Footstep of a very tall, very thin creature walking unnaturally: both feet land at the same time with a dry gritty scraping drag on an old creaking wooden parquet floor. Not a human step. Slightly heavier, dry." },
+    { "nom": "pas_monstre_3", "cle": "PAS_3", "type": "effet", "duree": 0.5, "variantes": 1,
+      "prompt": "Footstep of a very tall, very thin creature walking unnaturally: both feet land together then a short sharp rasping scrape on an old wooden parquet floor. Not a human step. Dry, no reverb." },
+    { "nom": "pas_monstre_course", "cle": "PAS_COURSE", "type": "effet", "duree": 0.5, "variantes": 1,
+      "prompt": "Fast running step of a very tall, very thin creature: both feet slam down together with a dry sharp rasping scrape on an old wooden parquet floor. Faster and drier than a walking step. Not a human step." },
+    { "nom": "cri_detection", "cle": "CRI_DETECTION", "type": "effet", "duree": 2, "variantes": 2,
+      "prompt": "{creature}. Short piercing shriek, high-pitched, sudden, startling." },
+    { "nom": "cri_attrapage", "cle": "CRI_ATTRAPAGE", "type": "effet", "duree": 2.5, "variantes": 2,
+      "prompt": "{creature}. Lower, longer, more violent, with a heavy impact." },
+    { "nom": "nettoyage_slime", "cle": "NETTOYAGE_SLIME", "type": "effet", "duree": 1.5, "variantes": 2, "boucle": true,
+      "prompt": "Wet sticky slimy wiping sound, a sponge smearing thick goo on a surface, squelchy, gooey." },
+    { "nom": "nettoyage_sec", "cle": "NETTOYAGE_SEC", "type": "effet", "duree": 1.5, "variantes": 2, "boucle": true,
+      "prompt": "Dry rubbing sound of a cloth and broom scrubbing dusty wood, repeated sweeping strokes." },
+    { "nom": "tache_terminee", "cle": "TACHE_TERMINEE", "type": "effet", "duree": 1.2, "variantes": 2,
+      "prompt": "Subtle gloomy completion sound, a puff of dust and a small dull creak, not cheerful, no music." },
+    { "nom": "vent", "cle": "VENT_1, VENT_2", "type": "effet", "duree": 4, "variantes": 2, "boucle": true,
+      "prompt": "Cold wind howling through the cracks of an abandoned old mansion, hollow, eerie, no voices." },
+    { "nom": "craquement", "cle": "CRAQUEMENT_1, CRAQUEMENT_2", "type": "effet", "duree": 3, "variantes": 2,
+      "prompt": "Old wooden beams and floorboards creaking slowly in an empty abandoned mansion, dry, tense." }
+  ]
+}
