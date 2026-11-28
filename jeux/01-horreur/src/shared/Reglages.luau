@@ -26,7 +26,7 @@ return table.freeze({
 	-- Screamer (client)
 	SCREAMER_ZOOM_DEPART = 0.85,     -- échelle de l'image à l'apparition...
 	SCREAMER_ZOOM_FIN = 1.25,        -- ... et à la fin (zoom rapide vers le joueur)
-	SCREAMER_PERIODE_BOUCHE = 0.09,  -- secondes entre deux images visage / bouche ouverte
+	SCREAMER_PERIODE_BOUCHE = 0.17,  -- secondes entre deux images visage / bouche ; pas moins : au-delà de 3 cycles/s, risque épileptique (WCAG 2.3.1)
 	SCREAMER_TRAUMA = 1,             -- force du tremblement pendant le screamer (0 à 1)
 
 	-- Tremblement de caméra à la détection (client)
