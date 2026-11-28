@@ -182,6 +182,11 @@ function ServiceUtilisation.demarrer(dependances: Dependances)
 		if not personnage then
 			return false
 		end
+		-- racine ancrée = joueur figé par Vies.server (screamer, écran noir) : il ne nettoie plus
+		local racine = personnage:FindFirstChild("HumanoidRootPart")
+		if racine and racine:IsA("BasePart") and racine.Anchored then
+			return false
+		end
 		if not validation.estObjetTagueValide(session.cible, definition.tagCible) then
 			return false
 		end
