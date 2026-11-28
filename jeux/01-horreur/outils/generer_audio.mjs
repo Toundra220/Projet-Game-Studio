@@ -1,4 +1,7 @@
-// Génère les sons du jeu avec l'API ElevenLabs à partir de audio-prompts.json.
+// Rôle    : génère les sons du jeu avec l'API ElevenLabs à partir de audio-prompts.json.
+// Origine : ÉCRIT PAR CLAUDE
+// Auteur  : Romain Lesur
+// Date    : 2026-11-28
 // Usage (depuis la racine du dépôt) :
 //   node --env-file=.env jeux/01-horreur/outils/generer_audio.mjs [nom] [--ecraser] [--estimer]
 // nom : ne génère que ce son (ex. cri_detection). La clé vient de ELEVENLABS_API_KEY.
