@@ -1,0 +1,27 @@
+# Contrat commun : vies, screamer, audio, interface (28/11/2026)
+
+**Chiffres** : `src/shared/Reglages.luau` (vies, durées, volumes, tremblements, messages). Les chiffres du monstre restent dans `server/Monstre/Reglages.luau`. Les sous-agents ne modifient pas `Reglages.luau` : ils demandent une valeur à l'orchestrateur.
+**Sons** : `src/shared/Sons.luau`, une clé par son, `nil` tant que le son n'est pas uploadé (le code ne joue rien et écrit un `warn`).
+
+**Ce qui existe déjà et ne change pas de nom**
+- Attributs du monstre `workspace.MonstreRodin` écrits par le serveur : `Etat` (attente, patrouille, soupcon, enquete, alerte, poursuite, recherche, attaque), `Allure` (repos, marche, course), `CibleId`, `Present`, `Regard`. « En chasse » = `Etat` vaut alerte, poursuite ou attaque.
+- Attributs du joueur (Player) écrits par `Vies.server` : `Vies` (nombre, la seule source pour le HUD, remplace l'événement ViesChangees), `Invulnerable` (booléen).
+- Taches : attributs `Total` et `Restantes` sur `workspace.Taches`.
+- `ReplicatedStorage.MonstreContact` (BindableEvent, serveur) : MonstreIA -> Vies.
+
+**RemoteEvents serveur -> client** : `ReplicatedStorage.Evenements`, créés par `server/Evenements.luau`. Aucun n'est écouté côté serveur.
+| Nom | Envoyé à | Arguments | Quand |
+|---|---|---|---|
+| MonstreVuJoueur | le joueur vu | aucun | une fois au début d'une poursuite (entrée en `alerte`) |
+| JoueurAttrape | le joueur pris | viesRestantes | au contact, s'il n'est pas invulnérable |
+| Respawn | ce joueur | aucun | fin de l'écran noir : il a été téléporté et reprend la main |
+| PartieTerminee | ce joueur | aucun | après le screamer quand il n'a plus de vie |
+
+**Chronologie d'une prise (t = envoi de JoueurAttrape)** : le serveur fige le joueur et met `Invulnerable` = true. De t à t + DUREE_SCREAMER : screamer. Ensuite, écran noir avec message. À + DELAI_TELEPORTATION dans le noir : PivotTo au `workspace.SpawnLocation`. À t + DUREE_SCREAMER + DUREE_ECRAN_NOIR : le joueur reprend la main, envoi de `Respawn`, fondu de sortie, `Invulnerable` reste vrai encore INVINCIBILITE_APRES_RETOUR. Pas de mort du Humanoid : le joueur garde ses outils et la progression.
+**0 vie** : `PartieTerminee` à la place de l'écran noir, écran de fin DUREE_GAME_OVER, puis relance : 3 vies, taches remises à zéro (`ServerStorage.ReinitialiserTaches`, BindableEvent écouté par Taches.server), spawn, `Respawn`.
+**MonstreIA** ignore (ni vue, ni contact) un joueur dont l'attribut `Invulnerable` est vrai.
+
+**Propriété des fichiers** (un seul auteur par fichier)
+- A2 : `server/Vies.server.luau`, `server/Taches/Taches.server.luau` (remise à zéro), `server/MonstreIA.server.luau` + `server/Monstre/Perception.luau` (ignorer Invulnerable). En phase B, B2 reprend MonstreIA.
+- A4 : `client/Interface/*`. B1 : `client/Audio/*` et `shared/Sons.luau`. B2 : `client/SonsMonstre.client.luau`, `client/RetourMonstre.client.luau`, MonstreIA (envoi de MonstreVuJoueur). B3 : `client/Screamer/*`.
+- Orchestrateur : `shared/Reglages.luau`, `server/Evenements.luau`, ce fichier.
