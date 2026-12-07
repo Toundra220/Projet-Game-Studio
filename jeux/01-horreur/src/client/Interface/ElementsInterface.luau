@@ -3,7 +3,7 @@
 	Rôle    : petites pièces communes à l'interface du manoir (HUD, écran noir, écran de fin,
 	          briefing) : couleurs de la DA (bois sombre, or terni, papier vieilli, bordeaux passé),
 	          polices, une bougie dessinée avec des Frames (une vie = une bougie) et un écran
-	          plein écran qui sait faire un fondu. Aucune image, aucun ID d'asset.
+	          plein écran qui sait faire un fondu. Images de l'interface dans E.IMAGES (2026-12-07).
 	Origine : ÉCRIT PAR CLAUDE
 	Auteur  : Romain Lesur
 	Date    : 2026-11-28
@@ -23,6 +23,22 @@ E.OR_TERNI = Color3.fromRGB(176, 140, 72)
 E.PAPIER = Color3.fromRGB(236, 224, 198)     -- texte : papier vieilli, très contrasté sur le noir
 E.BORDEAUX = Color3.fromRGB(92, 22, 28)
 E.NOIR = Color3.new(0, 0, 0)
+E.ENCRE = Color3.fromRGB(48, 30, 22)         -- texte sur le parchemin
+
+-- Images de l'interface (sources : jeux/01-horreur/assets/interface, générées avec Gemini)
+E.IMAGES = table.freeze({
+	panneau = "rbxassetid://126577999161551",
+	bouton = "rbxassetid://99405975008750",
+	boutonActif = "rbxassetid://139254587759566",
+	bougieAllumee = "rbxassetid://128363451135723",
+	bougieEteinte = "rbxassetid://130704981100043",
+	jauge = "rbxassetid://88225273522167",
+	toile = "rbxassetid://136043929542618",
+	table = "rbxassetid://73516883611553",
+	fumee = "rbxassetid://88306773801697",
+	panneauHaut = "rbxassetid://116255989212081",
+	cle = "rbxassetid://99227905869409",
+})
 
 -- Polices : Garamond (sérif, ancienne) pour les titres, comme RetourMonstre ; Gotham pour les chiffres
 E.POLICE_TITRE = Enum.Font.Garamond
@@ -50,8 +66,35 @@ export type Bougie = {
 	allumer: (allumee: boolean, anime: boolean) -> (),
 }
 
--- Une bougie : bougeoir d'or terni, cire ivoire, mèche, flamme et halo. Éteinte = plus de flamme
--- (la différence se voit à la forme, pas seulement à la couleur : lisible pour les daltoniens).
+-- Une image posée dans « parent » (étirée sur « taille », centrée sur « position »)
+function E.image(parent: Instance, nom: string, id: string, position: UDim2, taille: UDim2): ImageLabel
+	local image = Instance.new("ImageLabel")
+	image.Name = nom
+	image.AnchorPoint = Vector2.new(0.5, 0.5)
+	image.Position = position
+	image.Size = taille
+	image.BackgroundTransparency = 1
+	image.Image = id
+	image.Parent = parent
+	return image
+end
+
+-- Toiles d'araignée dans les deux coins du haut (la droite est le miroir de la gauche)
+function E.toiles(parent: Instance, largeur: number)
+	for _, droite in { false, true } do
+		local toile = E.image(parent, "Toile", E.IMAGES.toile, UDim2.fromScale(if droite then 1 else 0, 0), UDim2.fromScale(largeur, largeur))
+		toile.AnchorPoint = Vector2.new(if droite then 1 else 0, 0)
+		toile.SizeConstraint = Enum.SizeConstraint.RelativeXX
+		toile.Size = UDim2.fromScale(largeur, largeur * 0.64)
+		if droite then
+			toile.ImageRectSize = Vector2.new(-124, 79) -- miroir
+			toile.ImageRectOffset = Vector2.new(124, 0)
+		end
+	end
+end
+
+-- Une bougie (image). Éteinte = plus de flamme : la différence se voit à la forme,
+-- pas seulement à la couleur (lisible pour les daltoniens).
 function E.bougie(parent: Instance, ordre: number): Bougie
 	local cadre = Instance.new("Frame")
 	cadre.Name = "Bougie" .. ordre
@@ -59,116 +102,29 @@ function E.bougie(parent: Instance, ordre: number): Bougie
 	cadre.Size = UDim2.fromScale(1, 1)
 	cadre.BackgroundTransparency = 1
 	local proportions = Instance.new("UIAspectRatioConstraint")
-	proportions.AspectRatio = 0.5 -- deux fois plus haute que large
+	proportions.AspectRatio = 60 / 130
 	proportions.Parent = cadre
 
-	-- halo chaud derrière la flamme
-	local halo = Instance.new("Frame")
-	halo.Name = "Halo"
-	halo.AnchorPoint = Vector2.new(0.5, 0.5)
-	halo.Position = UDim2.fromScale(0.5, 0.24)
-	halo.Size = UDim2.fromScale(1, 0.5)
-	halo.BackgroundColor3 = Color3.fromRGB(255, 170, 80)
-	halo.BackgroundTransparency = 0.85
-	halo.BorderSizePixel = 0
-	local rond = Instance.new("UICorner")
-	rond.CornerRadius = UDim.new(0.5, 0)
-	rond.Parent = halo
-	halo.Parent = cadre
-
-	-- flamme : ovale, blanc chaud en bas, orangé en haut
-	local flamme = Instance.new("Frame")
-	flamme.Name = "Flamme"
-	flamme.AnchorPoint = Vector2.new(0.5, 1)
-	flamme.Position = UDim2.fromScale(0.5, 0.38)
-	flamme.Size = UDim2.fromScale(0.36, 0.3)
-	flamme.BackgroundColor3 = Color3.new(1, 1, 1)
-	flamme.BorderSizePixel = 0
-	local rondFlamme = Instance.new("UICorner")
-	rondFlamme.CornerRadius = UDim.new(0.5, 0)
-	rondFlamme.Parent = flamme
-	local degrade = Instance.new("UIGradient")
-	degrade.Rotation = -90 -- du bas (0) vers le haut (1)
-	degrade.Color = ColorSequence.new(Color3.fromRGB(255, 244, 210), Color3.fromRGB(240, 130, 40))
-	degrade.Transparency = NumberSequence.new(0, 0.25)
-	degrade.Parent = flamme
-	flamme.Parent = cadre
-
-	-- mèche
-	local meche = Instance.new("Frame")
-	meche.Name = "Meche"
-	meche.AnchorPoint = Vector2.new(0.5, 1)
-	meche.Position = UDim2.fromScale(0.5, 0.42)
-	meche.Size = UDim2.fromScale(0.06, 0.06)
-	meche.BackgroundColor3 = Color3.fromRGB(30, 22, 18)
-	meche.BorderSizePixel = 0
-	meche.Parent = cadre
-
-	-- cire : ivoire jauni, ombrée sur les côtés
-	local cire = Instance.new("Frame")
-	cire.Name = "Cire"
-	cire.AnchorPoint = Vector2.new(0.5, 1)
-	cire.Position = UDim2.fromScale(0.5, 0.9)
-	cire.Size = UDim2.fromScale(0.42, 0.48)
-	cire.BackgroundColor3 = Color3.fromRGB(232, 218, 182)
-	cire.BorderSizePixel = 0
-	local ombre = Instance.new("UIGradient")
-	ombre.Color = ColorSequence.new({
-		ColorSequenceKeypoint.new(0, Color3.fromRGB(150, 135, 105)),
-		ColorSequenceKeypoint.new(0.4, Color3.new(1, 1, 1)),
-		ColorSequenceKeypoint.new(1, Color3.fromRGB(150, 135, 105)),
-	})
-	ombre.Parent = cire
-	local coinsCire = Instance.new("UICorner")
-	coinsCire.CornerRadius = UDim.new(0.15, 0)
-	coinsCire.Parent = cire
-	cire.Parent = cadre
-
-	-- bougeoir : coupelle d'or terni
-	local bougeoir = Instance.new("Frame")
-	bougeoir.Name = "Bougeoir"
-	bougeoir.AnchorPoint = Vector2.new(0.5, 1)
-	bougeoir.Position = UDim2.fromScale(0.5, 1)
-	bougeoir.Size = UDim2.fromScale(0.9, 0.12)
-	bougeoir.BackgroundColor3 = E.OR_TERNI
-	bougeoir.BorderSizePixel = 0
-	local coinsBougeoir = Instance.new("UICorner")
-	coinsBougeoir.CornerRadius = UDim.new(0.5, 0)
-	coinsBougeoir.Parent = bougeoir
-	local contour = Instance.new("UIStroke")
-	contour.Color = E.NOIR
-	contour.Transparency = 0.5
-	contour.Parent = bougeoir
-	bougeoir.Parent = cadre
-
+	local centre, plein = UDim2.fromScale(0.5, 0.5), UDim2.fromScale(1, 1)
+	local eteinte = E.image(cadre, "Eteinte", E.IMAGES.bougieEteinte, centre, plein)
+	local allumeeImage = E.image(cadre, "Allumee", E.IMAGES.bougieAllumee, centre, plein)
 	cadre.Parent = parent
 
-	local tailleFlamme = flamme.Size
-	local tweens: { Tween } = {}
-
+	local tween: Tween? = nil
 	local function allumer(allumee: boolean, anime: boolean)
-		for _, tw in tweens do
-			tw:Cancel()
+		if tween then
+			tween:Cancel()
+			tween = nil
 		end
-		table.clear(tweens)
-		-- éteinte : la cire devient grise et terne
-		cire.BackgroundColor3 = if allumee then Color3.fromRGB(232, 218, 182) else Color3.fromRGB(120, 112, 100)
-		meche.BackgroundColor3 = if allumee then Color3.fromRGB(30, 22, 18) else Color3.fromRGB(60, 55, 50)
-		local cibleFlamme = if allumee then tailleFlamme else UDim2.fromScale(0.04, 0.04)
-		local cibleTransparence = if allumee then 0 else 1
-		local cibleHalo = if allumee then 0.85 else 1
+		eteinte.Visible = true
+		local cible = if allumee then 0 else 1
+		eteinte.ImageTransparency = if allumee then 1 else 0
 		if anime and not GuiService.ReducedMotionEnabled then
-			-- la flamme rétrécit et disparaît (ou renaît) en un instant
-			local info = TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-			table.insert(tweens, TweenService:Create(flamme, info, { Size = cibleFlamme, BackgroundTransparency = cibleTransparence }))
-			table.insert(tweens, TweenService:Create(halo, info, { BackgroundTransparency = cibleHalo }))
-			for _, tw in tweens do
-				tw:Play()
-			end
+			local t = TweenService:Create(allumeeImage, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { ImageTransparency = cible })
+			tween = t
+			t:Play()
 		else
-			flamme.Size = cibleFlamme
-			flamme.BackgroundTransparency = cibleTransparence
-			halo.BackgroundTransparency = cibleHalo
+			allumeeImage.ImageTransparency = cible
 		end
 	end
 

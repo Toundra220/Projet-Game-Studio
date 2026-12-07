@@ -45,6 +45,8 @@ local function creer(): E.PleinEcran
 	degrade.Parent = voile
 	voile.Parent = p.groupe
 
+	E.toiles(p.groupe, 0.16)
+
 	local titre = E.texteCentre(p.groupe, "Titre", 0.4, 0.16, E.POLICE_TITRE, 28, 84)
 	titre.Text = Reglages.MESSAGE_GAME_OVER
 

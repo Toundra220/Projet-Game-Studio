@@ -39,39 +39,28 @@ panneau.Name = "Panneau"
 panneau.AnchorPoint = Vector2.new(0.5, 0.5)
 panneau.Position = UDim2.fromScale(0.5, 0.5)
 panneau.Size = UDim2.fromScale(0.62, 0.6)
-panneau.BackgroundColor3 = E.NOIR
-panneau.BackgroundTransparency = 0.08
+panneau.BackgroundTransparency = 1
 panneau.BorderSizePixel = 0
 panneau.SelectionGroup = true -- la manette reste dans le panneau
 panneau.Parent = ecran
 local proportions = Instance.new("UIAspectRatioConstraint")
-proportions.AspectRatio = 2.2
+proportions.AspectRatio = 800 / 476
 proportions.Parent = panneau
 
--- double filet : deux cadres vides avec un contour (un CanvasGroup coupe ce qui dépasse de ses
--- bords, donc les contours sont sur des Frames un peu plus petits que le panneau)
-local cadreExterieur = Instance.new("Frame")
-cadreExterieur.Name = "CadreExterieur"
-cadreExterieur.AnchorPoint = Vector2.new(0.5, 0.5)
-cadreExterieur.Position = UDim2.fromScale(0.5, 0.5)
-cadreExterieur.Size = UDim2.fromScale(0.99, 0.98)
-cadreExterieur.BackgroundTransparency = 1
-cadreExterieur.Parent = panneau
-local filetExterieur = Instance.new("UIStroke")
-filetExterieur.Color = E.OR_TERNI
-filetExterieur.Thickness = 2
-filetExterieur.Parent = cadreExterieur
+-- Parchemin encadré (9-slice : les coins ornés ne se déforment pas)
+local fond = E.image(panneau, "Fond", E.IMAGES.panneau, UDim2.fromScale(0.5, 0.5), UDim2.fromScale(1, 1))
+fond.ScaleType = Enum.ScaleType.Slice
+fond.SliceCenter = Rect.new(130, 130, 670, 346)
+fond.SliceScale = 0.5
+-- zone d'écriture, à l'intérieur du cadre
 local cadre = Instance.new("Frame")
 cadre.Name = "CadreInterieur"
 cadre.AnchorPoint = Vector2.new(0.5, 0.5)
 cadre.Position = UDim2.fromScale(0.5, 0.5)
-cadre.Size = UDim2.fromScale(0.97, 0.93)
+cadre.Size = UDim2.fromScale(0.86, 0.8)
 cadre.BackgroundTransparency = 1
+cadre.ZIndex = 2
 cadre.Parent = panneau
-local filetInterieur = Instance.new("UIStroke")
-filetInterieur.Color = E.OR_TERNI
-filetInterieur.Transparency = 0.4
-filetInterieur.Parent = cadre
 
 -- Un texte du panneau (position verticale, hauteur, tailles mini/maxi)
 local function ligne(nom: string, texte: string, y: number, h: number, mini: number, maxi: number, couleur: Color3): TextLabel
@@ -80,32 +69,24 @@ local function ligne(nom: string, texte: string, y: number, h: number, mini: num
 	t.TextColor3 = couleur
 	return t
 end
-ligne("Surtitre", SURTITRE, 0.13, 0.08, 12, 22, E.OR_TERNI)
-ligne("Titre", TITRE, 0.3, 0.2, 26, 72, E.PAPIER)
-ligne("Consigne", CONSIGNE, 0.52, 0.1, 16, 32, E.PAPIER)
-ligne("Menace", MENACE, 0.65, 0.08, 14, 28, Color3.fromRGB(190, 170, 140))
+ligne("Surtitre", SURTITRE, 0.13, 0.08, 12, 22, E.BORDEAUX)
+ligne("Titre", TITRE, 0.28, 0.2, 26, 72, E.ENCRE)
+ligne("Consigne", CONSIGNE, 0.51, 0.1, 14, 32, E.ENCRE)
+ligne("Menace", MENACE, 0.65, 0.08, 12, 28, E.BORDEAUX)
 
-local bouton = Instance.new("TextButton")
+local bouton = Instance.new("ImageButton")
 bouton.Name = "Commencer"
 bouton.AnchorPoint = Vector2.new(0.5, 0.5)
-bouton.Position = UDim2.fromScale(0.5, 0.84)
-bouton.Size = UDim2.fromScale(0.3, 0.16) -- grand : facile à toucher au doigt
-bouton.BackgroundColor3 = E.FOND
-bouton.AutoButtonColor = true
-bouton.Font = E.POLICE_TITRE
-bouton.Text = TEXTE_BOUTON
-bouton.TextColor3 = E.PAPIER
-bouton.TextScaled = true
+bouton.Position = UDim2.fromScale(0.5, 0.85)
+bouton.Size = UDim2.fromScale(0.42, 0.18) -- grand : facile à toucher au doigt
+bouton.BackgroundTransparency = 1
+bouton.Image = E.IMAGES.bouton
+bouton.HoverImage = E.IMAGES.boutonActif
+bouton.PressedImage = E.IMAGES.boutonActif
+bouton.ScaleType = Enum.ScaleType.Fit
 bouton.Modal = true -- libère la souris si la caméra la verrouille (première personne)
-E.limiterTexte(bouton, 16, 34)
-local contourBouton = Instance.new("UIStroke")
-contourBouton.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-contourBouton.Color = E.OR_TERNI
-contourBouton.Parent = bouton
-local margeBouton = Instance.new("UIPadding")
-margeBouton.PaddingTop = UDim.new(0.18, 0)
-margeBouton.PaddingBottom = UDim.new(0.18, 0)
-margeBouton.Parent = bouton
+local libelle = E.texteCentre(bouton, "Libelle", 0.5, 0.64, E.POLICE_TITRE, 14, 34)
+libelle.Text = TEXTE_BOUTON
 bouton.Parent = cadre
 
 ecran.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")

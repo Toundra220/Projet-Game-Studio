@@ -19,7 +19,8 @@ Date    : 2026-11-25
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 
-local BLANC = Color3.new(1, 1, 1)
+local BLANC = Color3.fromRGB(236, 224, 198) -- parchemin
+local HAUTEUR = 18
 local GRIS = Color3.fromRGB(150, 150, 150)
 local VITESSE_LISSAGE = 14        -- remplissage visuel : suit la valeur du serveur sans saccade
 local VITESSE_FONDU = 6
@@ -46,28 +47,41 @@ function JaugeEndurance.nouveau(reglages: any): Jauge
 	groupe.Name = "Jauge"
 	groupe.AnchorPoint = Vector2.new(0.5, 1)
 	groupe.Position = UDim2.new(0.5, 0, 1, -reglages.JAUGE_DECALAGE_BAS)
-	groupe.Size = UDim2.new(reglages.JAUGE_LARGEUR, 0, 0, reglages.JAUGE_HAUTEUR)
-	groupe.BackgroundColor3 = BLANC
-	groupe.BackgroundTransparency = reglages.JAUGE_TRANSPARENCE_FOND
+	groupe.Size = UDim2.new(reglages.JAUGE_LARGEUR, 0, 0, HAUTEUR)
+	groupe.BackgroundTransparency = 1
 	groupe.BorderSizePixel = 0
 	groupe.GroupTransparency = TRANSPARENCE_CACHEE
 	groupe.Parent = ecran
 
 	local contrainte = Instance.new("UISizeConstraint")
-	contrainte.MinSize = Vector2.new(reglages.JAUGE_LARGEUR_MIN, reglages.JAUGE_HAUTEUR)
-	contrainte.MaxSize = Vector2.new(reglages.JAUGE_LARGEUR_MAX, reglages.JAUGE_HAUTEUR)
+	contrainte.MinSize = Vector2.new(reglages.JAUGE_LARGEUR_MIN, HAUTEUR)
+	contrainte.MaxSize = Vector2.new(reglages.JAUGE_LARGEUR_MAX, HAUTEUR)
 	contrainte.Parent = groupe
 
-	local coins = Instance.new("UICorner")
-	coins.CornerRadius = UDim.new(0.5, 0)
-	coins.Parent = groupe
+	local rail = Instance.new("ImageLabel")
+	rail.Name = "Cadre"
+	rail.Size = UDim2.fromScale(1, 1)
+	rail.BackgroundTransparency = 1
+	rail.Image = "rbxassetid://88225273522167" -- Interface/ElementsInterface : IMAGES.jauge
+	rail.ScaleType = Enum.ScaleType.Slice
+	rail.SliceCenter = Rect.new(24, 10, 364, 23)
+	rail.SliceScale = HAUTEUR / 33
+	rail.Parent = groupe
+
+	-- zone intérieure du cadre : le remplissage et le repère y sont en proportion
+	local interieur = Instance.new("Frame")
+	interieur.AnchorPoint = Vector2.new(0.5, 0.5)
+	interieur.Position = UDim2.fromScale(0.5, 0.5)
+	interieur.Size = UDim2.new(1, -16, 0.4, 0)
+	interieur.BackgroundTransparency = 1
+	interieur.Parent = groupe
 
 	local remplissage = Instance.new("Frame")
 	remplissage.Name = "Remplissage"
 	remplissage.Size = UDim2.fromScale(1, 1)
 	remplissage.BackgroundColor3 = BLANC
 	remplissage.BorderSizePixel = 0
-	remplissage.Parent = groupe
+	remplissage.Parent = interieur
 
 	-- repère du seuil de reprise : visible seulement quand la jauge est vidée
 	local repere = Instance.new("Frame")
@@ -79,7 +93,7 @@ function JaugeEndurance.nouveau(reglages: any): Jauge
 	repere.BackgroundTransparency = 0.3
 	repere.BorderSizePixel = 0
 	repere.Visible = false
-	repere.Parent = groupe
+	repere.Parent = interieur
 
 	local joueur = Players.LocalPlayer
 	ecran.Parent = joueur:WaitForChild("PlayerGui")

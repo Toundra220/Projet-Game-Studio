@@ -7,7 +7,7 @@
 	          complet et brille : halo et contour rouges qui respirent doucement (moins d'un
 	          battement par seconde, jamais un clignotement). Si le joueur a demandé moins de
 	          mouvement (GuiService.ReducedMotionEnabled), la lueur reste fixe.
-	          - seulement des Frames, UICorner, UIStroke et un TextLabel : aucune image ;
+	          - barres en images (jeux/01-horreur/assets/interface), halo au stade maximum ;
 	          - zones sûres (ScreenInsets = DeviceSafeInsets) ; sur écran tactile, il monte au dessus
 	            du bouton Courir et du bouton de saut ; ResetOnSpawn = false ;
 	          - il ne décide rien : on lui donne le stade (lu par Bruit.client dans l'attribut écrit
@@ -63,8 +63,7 @@ function IndicateurBruit.nouveau(R: any, parent: Instance): Indicateur
 	panneau.Name = "Indicateur"
 	panneau.AnchorPoint = Vector2.new(1, 1)
 	panneau.Size = UDim2.fromOffset(largeur, hauteur)
-	panneau.BackgroundColor3 = R.COULEUR_FOND
-	panneau.BackgroundTransparency = R.TRANSPARENCE_FOND
+	panneau.BackgroundTransparency = 1
 	panneau.BorderSizePixel = 0
 	panneau.Parent = ecran
 
@@ -78,7 +77,7 @@ function IndicateurBruit.nouveau(R: any, parent: Instance): Indicateur
 	contour.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	contour.Thickness = 1
 	contour.Color = R.COULEUR_CRAN_ETEINT
-	contour.Transparency = 0.5
+	contour.Transparency = 1
 	contour.Parent = panneau
 
 	-- halo derrière le panneau : invisible sauf au stade maximum
@@ -106,7 +105,21 @@ function IndicateurBruit.nouveau(R: any, parent: Instance): Indicateur
 	zoneCrans.ZIndex = 2
 	zoneCrans.Parent = panneau
 
-	local crans: { Frame } = {}
+	-- une image par jeu de barres ; chaque barre en est une découpe { x, y, largeur, hauteur }
+	local DECOUPES = { { 6, 133, 61, 89 }, { 88, 91, 61, 131 }, { 171, 49, 61, 173 }, { 254, 7, 61, 215 } }
+	local function barre(parent: Instance, id: string, d: { number }): ImageLabel
+		local image = Instance.new("ImageLabel")
+		image.Size = UDim2.fromScale(1, 1)
+		image.BackgroundTransparency = 1
+		image.Image = id
+		image.ImageRectOffset = Vector2.new(d[1], d[2])
+		image.ImageRectSize = Vector2.new(d[3], d[4])
+		image.ZIndex = 2
+		image.Parent = parent
+		return image
+	end
+
+	local crans: { ImageLabel } = {} -- la barre allumée, posée sur la barre vide
 	for i = 1, nombre do
 		local t = if nombre > 1 then (i - 1) / (nombre - 1) else 1
 		local h = math.floor(R.CRAN_HAUTEUR_MIN + (R.CRAN_HAUTEUR_MAX - R.CRAN_HAUTEUR_MIN) * t + 0.5)
@@ -114,20 +127,15 @@ function IndicateurBruit.nouveau(R: any, parent: Instance): Indicateur
 		cran.Name = "Cran" .. i
 		cran.Position = UDim2.fromOffset((i - 1) * (R.CRAN_LARGEUR + R.CRAN_ECART), R.CRAN_HAUTEUR_MAX - h)
 		cran.Size = UDim2.fromOffset(R.CRAN_LARGEUR, h)
-		cran.BackgroundColor3 = R.COULEUR_CRAN_ETEINT
-		cran.BackgroundTransparency = R.TRANSPARENCE_CRAN_ETEINT
+		cran.BackgroundTransparency = 1
 		cran.BorderSizePixel = 0
 		cran.ZIndex = 2
-		local c = Instance.new("UICorner")
-		c.CornerRadius = UDim.new(0, 2)
-		c.Parent = cran
-		local trait = Instance.new("UIStroke")
-		trait.Color = Color3.new(0, 0, 0)
-		trait.Transparency = 0.55
-		trait.Thickness = 1
-		trait.Parent = cran
+		local d = DECOUPES[math.min(i, #DECOUPES)]
+		barre(cran, "rbxassetid://90392961544853", d) -- vide
+		local pleine = barre(cran, "rbxassetid://122248211161192", d)
+		pleine.ImageTransparency = 1
 		cran.Parent = zoneCrans
-		crans[i] = cran
+		crans[i] = pleine
 	end
 
 	local libelle = Instance.new("TextLabel")
@@ -136,7 +144,7 @@ function IndicateurBruit.nouveau(R: any, parent: Instance): Indicateur
 	libelle.Position = UDim2.new(0.5, 0, 1, -(MARGE_INTERNE - 2))
 	libelle.Size = UDim2.new(1, -8, 0, HAUTEUR_TEXTE)
 	libelle.BackgroundTransparency = 1
-	libelle.Font = Enum.Font.GothamBold
+	libelle.Font = Enum.Font.Garamond
 	libelle.TextSize = R.TAILLE_TEXTE
 	libelle.TextColor3 = R.COULEURS_TEXTE[1]
 	libelle.TextStrokeColor3 = Color3.new(0, 0, 0)
@@ -203,7 +211,7 @@ function IndicateurBruit.nouveau(R: any, parent: Instance): Indicateur
 		lueur.BackgroundTransparency = 1
 		contour.Color = R.COULEUR_CRAN_ETEINT
 		contour.Thickness = 1
-		contour.Transparency = 0.5
+		contour.Transparency = 1
 	end
 
 	local tweens: { Tween } = {}
@@ -223,13 +231,9 @@ function IndicateurBruit.nouveau(R: any, parent: Instance): Indicateur
 		local instantane = GuiService.ReducedMotionEnabled
 		for i, cran in crans do
 			local allume = i <= s
-			local cible = {
-				BackgroundColor3 = if allume then R.COULEURS_CRANS[i] else R.COULEUR_CRAN_ETEINT,
-				BackgroundTransparency = if allume then 0 else R.TRANSPARENCE_CRAN_ETEINT,
-			}
+			local cible = { ImageTransparency = if allume then 0 else 1 }
 			if instantane then
-				cran.BackgroundColor3 = cible.BackgroundColor3
-				cran.BackgroundTransparency = cible.BackgroundTransparency
+				cran.ImageTransparency = cible.ImageTransparency
 			else
 				local tw = TweenService:Create(cran, infoTransition, cible)
 				table.insert(tweens, tw)

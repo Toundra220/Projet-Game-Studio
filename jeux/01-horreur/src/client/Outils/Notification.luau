@@ -30,16 +30,17 @@ local function creerInterface(): (ScreenGui, TextLabel)
 	gui.IgnoreGuiInset = false
 	gui.DisplayOrder = 10
 
+	-- petit parchemin (9-slice) derrière le texte ; son opacité suit celle du texte
 	local texte = Instance.new("TextLabel")
 	texte.Name = "Message"
 	texte.AnchorPoint = Vector2.new(0.5, 1)
 	texte.Position = UDim2.new(0.5, 0, 0.85, 0)
 	texte.Size = UDim2.fromScale(0.4, 0.07)
-	texte.BackgroundColor3 = Color3.fromRGB(20, 14, 10)
 	texte.BackgroundTransparency = 1
 	texte.TextTransparency = 1
-	texte.TextColor3 = Color3.fromRGB(255, 236, 205)
-	texte.Font = Enum.Font.GothamMedium
+	texte.TextColor3 = Color3.fromRGB(48, 30, 22)
+	texte.Font = Enum.Font.Garamond
+	texte.ZIndex = 2
 	texte.TextScaled = true
 	texte.Text = ""
 	texte.Parent = gui
@@ -49,30 +50,40 @@ local function creerInterface(): (ScreenGui, TextLabel)
 	contrainte.MaxSize = Vector2.new(560, 56)
 	contrainte.Parent = texte
 
-	local coins = Instance.new("UICorner")
-	coins.CornerRadius = UDim.new(0, 8)
-	coins.Parent = texte
-
-	local marge = Instance.new("UIPadding")
-	marge.PaddingTop = UDim.new(0, 6)
-	marge.PaddingBottom = UDim.new(0, 6)
-	marge.PaddingLeft = UDim.new(0, 12)
-	marge.PaddingRight = UDim.new(0, 12)
-	marge.Parent = texte
+	local fond = Instance.new("ImageLabel")
+	fond.Name = "Fond"
+	fond.AnchorPoint = Vector2.new(0.5, 0.5)
+	fond.Position = UDim2.fromScale(0.5, 0.5)
+	fond.Size = UDim2.new(1, 56, 1, 24)
+	fond.BackgroundTransparency = 1
+	fond.Image = "rbxassetid://75709046270365"
+	fond.ImageTransparency = 1
+	fond.ScaleType = Enum.ScaleType.Slice
+	fond.SliceCenter = Rect.new(70, 40, 312, 81)
+	fond.SliceScale = 0.55
+	-- frère du texte (et non enfant : un enfant serait dessiné par-dessus lui)
+	fond.Position = texte.Position - UDim2.fromScale(0, 0.035)
+	fond.Size = UDim2.new(0.4, 56, 0.07, 24)
+	local bornes = Instance.new("UISizeConstraint")
+	bornes.MinSize = Vector2.new(256, 56)
+	bornes.MaxSize = Vector2.new(616, 80)
+	bornes.Parent = fond
+	fond.Parent = gui
 
 	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 	return gui, texte
 end
 
 -- Fondu vers une transparence donnée (annule le fondu précédent)
-local function fondu(texte: TextLabel, fondDest: number, texteDest: number)
+local function fondu(texte: TextLabel, texteDest: number)
 	if tweenEnCours then
 		tweenEnCours:Cancel()
 	end
-	local tween = TweenService:Create(texte, INFO_FONDU, {
-		BackgroundTransparency = fondDest,
-		TextTransparency = texteDest,
-	})
+	local fond = texte.Parent and texte.Parent:FindFirstChild("Fond")
+	if fond then
+		TweenService:Create(fond, INFO_FONDU, { ImageTransparency = texteDest }):Play()
+	end
+	local tween = TweenService:Create(texte, INFO_FONDU, { TextTransparency = texteDest })
 	tweenEnCours = tween
 	tween:Play()
 end
@@ -91,14 +102,14 @@ function Notification.afficher(message: string, duree: number?)
 	local maGeneration = generation
 
 	texte.Text = message
-	fondu(texte, 0.35, 0)
+	fondu(texte, 0)
 
 	task.delay(duree or DUREE_DEFAUT, function()
 		-- un message plus récent est arrivé : on ne touche à rien
 		if maGeneration ~= generation then
 			return
 		end
-		fondu(texte, 1, 1)
+		fondu(texte, 1)
 	end)
 end
 

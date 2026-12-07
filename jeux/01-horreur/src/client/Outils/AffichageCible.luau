@@ -58,7 +58,7 @@ local function creerEtiquette(): (BillboardGui, TextLabel)
 	texte.BackgroundColor3 = COULEUR_FOND
 	texte.BackgroundTransparency = 0.35
 	texte.TextColor3 = COULEUR_TEXTE
-	texte.Font = Enum.Font.GothamMedium
+	texte.Font = Enum.Font.Garamond
 	texte.TextScaled = true
 	texte.Text = ""
 	texte.Parent = billboard
@@ -73,6 +73,27 @@ local function creerEtiquette(): (BillboardGui, TextLabel)
 	marge.PaddingLeft = UDim.new(0, 10)
 	marge.PaddingRight = UDim.new(0, 10)
 	marge.Parent = texte
+
+	-- cadre doré pour la touche (« [E] »), à gauche du texte
+	local touche = Instance.new("ImageLabel")
+	touche.Name = "Touche"
+	touche.AnchorPoint = Vector2.new(0, 0.5)
+	touche.Position = UDim2.fromScale(0, 0.5)
+	touche.Size = UDim2.fromOffset(44, 44)
+	touche.BackgroundTransparency = 1
+	touche.Image = "rbxassetid://72093598830248"
+	touche.Visible = false
+	touche.Parent = billboard
+	local lettre = Instance.new("TextLabel")
+	lettre.Name = "Lettre"
+	lettre.AnchorPoint = Vector2.new(0.5, 0.5)
+	lettre.Position = UDim2.fromScale(0.5, 0.5)
+	lettre.Size = UDim2.fromScale(0.6, 0.6)
+	lettre.BackgroundTransparency = 1
+	lettre.Font = Enum.Font.Garamond
+	lettre.TextColor3 = COULEUR_TEXTE
+	lettre.TextScaled = true
+	lettre.Parent = touche
 
 	return billboard, texte
 end
@@ -110,7 +131,13 @@ function AffichageCible.nouveau(): Types.Affichage
 
 		placerEtiquette()
 		billboard.Adornee = LigneDeVue.partieAffichage(cible)
-		texte.Text = message
+		local lettreTouche, suite = string.match(message, "^%[(.-)%]%s*(.*)$")
+		local touche = billboard:FindFirstChild("Touche") :: ImageLabel
+		touche.Visible = lettreTouche ~= nil
+		;(touche:FindFirstChild("Lettre") :: TextLabel).Text = lettreTouche or ""
+		texte.Position = UDim2.fromOffset(if lettreTouche then 48 else 0, 0)
+		texte.Size = UDim2.new(1, if lettreTouche then -48 else 0, 1, 0)
+		texte.Text = suite or message
 		billboard.Enabled = billboard.Adornee ~= nil
 	end
 

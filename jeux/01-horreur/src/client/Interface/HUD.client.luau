@@ -37,8 +37,7 @@ panneau.Name = "Panneau"
 panneau.AnchorPoint = Vector2.new(1, 0)
 panneau.Position = UDim2.fromScale(0.985, 0.02)
 panneau.Size = UDim2.fromScale(0.15, 0.15)
-panneau.BackgroundColor3 = E.FOND
-panneau.BackgroundTransparency = E.TRANSPARENCE_FOND
+panneau.BackgroundTransparency = 1
 panneau.BorderSizePixel = 0
 panneau.Parent = ecran
 
@@ -49,15 +48,6 @@ proportions.Parent = panneau
 local tailleMini = Instance.new("UISizeConstraint")
 tailleMini.MinSize = Vector2.new(140, 78)
 tailleMini.Parent = panneau
-
-local coins = Instance.new("UICorner")
-coins.CornerRadius = UDim.new(0.12, 0)
-coins.Parent = panneau
-local filet = Instance.new("UIStroke")
-filet.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-filet.Color = E.OR_TERNI
-filet.Transparency = 0.45
-filet.Parent = panneau
 
 -- Haut du panneau : les bougies
 local zoneBougies = Instance.new("Frame")
