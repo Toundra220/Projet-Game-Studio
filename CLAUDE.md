@@ -34,6 +34,7 @@ Les utiliser selon la tâche, avant d'écrire le code :
 | Joueur, respawn, Humanoid, animations | `roblox-characters` |
 | Raycast, collisions, vue du monstre | `roblox-physics` |
 | Menus et HUD | `roblox-ui`, `game-ui-ux` |
+| Prompt pour une maquette ou des images d'interface (Gemini, Claude…) | `generation-interfaces` |
 | Sauvegarde de progression | `roblox-datastores` |
 | Modifier Studio ou Rojo sans rien écraser, tester | `roblox-studio-workflow` |
 | Monstre : patrouille, poursuite, chemin | `game-ai`, `ai-behavior-trees-utility-ai` |
@@ -47,4 +48,4 @@ Les utiliser selon la tâche, avant d'écrire le code :
 | Tester une idée vite | `prototype-fast` |
 | Structurer ou refactorer un système (SOLID) | `solid-luau` |
 
-Origine : dépôt `gamedev-skills/awesome-gamedev-agent-skills` (licence Apache 2.0, voir `.claude/skills/LICENSE` et `NOTICE`). Fichiers copiés tels quels, sans modification (commit `vendor:`). Exception : `solid-luau` est écrit pour ce projet (pas couvert par ce `NOTICE`).
+Origine : dépôt `gamedev-skills/awesome-gamedev-agent-skills` (licence Apache 2.0, voir `.claude/skills/LICENSE` et `NOTICE`). Fichiers copiés tels quels, sans modification (commit `vendor:`). Exception : `solid-luau` et `generation-interfaces` sont écrits pour ce projet (pas couverts par ce `NOTICE`).
