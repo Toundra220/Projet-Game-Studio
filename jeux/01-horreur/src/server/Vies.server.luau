@@ -56,6 +56,7 @@ type Prise = {
 
 local numeros: { [Player]: number } = {}    -- dernier numéro de séquence donné à chaque joueur
 local prises: { [Player]: Prise } = {}      -- prise en cours (absente sinon)
+local debuts: { [Player]: number } = {}     -- début de la partie de chaque joueur (os.clock du serveur)
 
 -- Nouveau numéro : tout task.delay qui porte un ancien numéro devient sans effet
 local function nouveauNumero(joueur: Player): number
@@ -116,6 +117,7 @@ end
 -- Fin de l'écran noir (ou de l'écran de fin) : relance si plus de vie, dé-figer, Respawn, invincibilité
 local function terminer(joueur: Player, prise: Prise, partieFinie: boolean)
 	if partieFinie then
+		debuts[joueur] = os.clock()
 		joueur:SetAttribute("Vies", Reglages.VIES_DEPART)
 		reinitialiserTaches:Fire(joueur) -- attention : touche les taches de TOUS les joueurs
 	end
@@ -212,7 +214,56 @@ local function surPersonnage(joueur: Player, personnage: Model)
 	programmerFinInvincibilite(joueur, numero)
 end
 
+-- Victoire : tout est propre et le joueur atteint la porte d'entrée. Le serveur seul décide et chronomètre.
+local function gagner(joueur: Player, personnage: Model, racine: BasePart)
+	joueur:SetAttribute("Invulnerable", true)
+	local prise: Prise = { numero = nouveauNumero(joueur), personnage = personnage, racine = racine, ancrageAvant = racine.Anchored }
+	prises[joueur] = prise
+	figer(prise)
+	Evenements.Victoire:FireClient(joueur, os.clock() - (debuts[joueur] or os.clock()))
+	task.delay(Reglages.DUREE_VICTOIRE, function()
+		if estActuel(joueur, prise.numero) and joueur.Character == personnage then
+			teleporterAuSpawn(prise)
+			terminer(joueur, prise, true) -- 3 vies, taches remises à zéro, chrono relancé
+		end
+	end)
+end
+
+local function surveillerSortie()
+	local porte = workspace:FindFirstChild("PorteEntree", true)
+	if not (porte and porte:IsA("Model")) then
+		warn("Vies : PorteEntree introuvable, pas de victoire possible")
+		return
+	end
+	local cadre, taille = porte:GetBoundingBox()
+	while true do
+		task.wait(0.25)
+		local taches = workspace:FindFirstChild("Taches")
+		local total = taches and taches:GetAttribute("Total")
+		if not (taches and type(total) == "number" and total > 0 and taches:GetAttribute("Restantes") == 0) then
+			continue
+		end
+		for _, joueur in Players:GetPlayers() do
+			local personnage = joueur.Character
+			local humanoid = personnage and personnage:FindFirstChildOfClass("Humanoid")
+			local racine = personnage and personnage:FindFirstChild("HumanoidRootPart")
+			if not (personnage and humanoid and humanoid.Health > 0 and racine and racine:IsA("BasePart")) then
+				continue
+			end
+			if prises[joueur] or joueur:GetAttribute("Invulnerable") == true then
+				continue
+			end
+			local p = cadre:PointToObjectSpace(racine.Position)
+			if math.abs(p.X) <= taille.X / 2 and math.abs(p.Y) <= taille.Y / 2 and math.abs(p.Z) <= Reglages.DISTANCE_PORTE then
+				gagner(joueur, personnage, racine)
+			end
+		end
+	end
+end
+task.spawn(surveillerSortie)
+
 local function initialiser(joueur: Player)
+	debuts[joueur] = os.clock()
 	joueur:SetAttribute("Vies", Reglages.VIES_DEPART)
 	joueur:SetAttribute("Invulnerable", false)
 	joueur.CharacterAdded:Connect(function(personnage)
@@ -229,6 +280,7 @@ end
 Players.PlayerRemoving:Connect(function(joueur)
 	numeros[joueur] = nil
 	prises[joueur] = nil
+	debuts[joueur] = nil
 end)
 
 contact.Event:Connect(surContact)

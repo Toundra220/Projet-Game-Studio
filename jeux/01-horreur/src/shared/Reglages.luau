@@ -23,6 +23,10 @@ return table.freeze({
 	INVINCIBILITE_APRES_RETOUR = 4,  -- le monstre ignore le joueur ce temps après qu'il a repris la main
 	DUREE_GAME_OVER = 6,             -- écran de fin avant la relance de la partie
 
+	-- Victoire : toutes les taches propres, puis sortir par la porte d'entrée
+	DUREE_VICTOIRE = 8,              -- écran de victoire avant la relance
+	DISTANCE_PORTE = 7,              -- studs devant la porte d'entrée pour être « sorti »
+
 	-- Screamer (client)
 	SCREAMER_ZOOM_DEPART = 0.85,     -- échelle de l'image à l'apparition...
 	SCREAMER_ZOOM_FIN = 1.25,        -- ... et à la fin (zoom rapide vers le joueur)

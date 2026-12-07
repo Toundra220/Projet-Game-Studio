@@ -16,6 +16,7 @@
 | JoueurAttrape | le joueur pris | viesRestantes | au contact, s'il n'est pas invulnérable |
 | Respawn | ce joueur | aucun | fin de l'écran noir : il a été téléporté et reprend la main |
 | PartieTerminee | ce joueur | aucun | après le screamer quand il n'a plus de vie |
+| Victoire | ce joueur | durée de la partie (s) | toutes les taches propres et joueur devant `PorteEntree` ; relance après DUREE_VICTOIRE (`Respawn`) |
 
 **Chronologie d'une prise (t = envoi de JoueurAttrape)** : le serveur fige le joueur et met `Invulnerable` = true. De t à t + DUREE_SCREAMER : screamer. Ensuite, écran noir avec message. À + DELAI_TELEPORTATION dans le noir : PivotTo au `workspace.SpawnLocation`. À t + DUREE_SCREAMER + DUREE_ECRAN_NOIR : le joueur reprend la main, envoi de `Respawn`, fondu de sortie, `Invulnerable` reste vrai encore INVINCIBILITE_APRES_RETOUR. Pas de mort du Humanoid : le joueur garde ses outils et la progression.
 **0 vie** : `PartieTerminee` à la place de l'écran noir, écran de fin DUREE_GAME_OVER, puis relance : 3 vies, taches remises à zéro (`ServerStorage.ReinitialiserTaches`, BindableEvent écouté par Taches.server), spawn, `Respawn`.
