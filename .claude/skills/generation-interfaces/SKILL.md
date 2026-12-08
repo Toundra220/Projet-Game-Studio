@@ -45,10 +45,26 @@ Chemin du coffre : voir `CLAUDE.md`. Lire les fiches de `06-Styles-valides/` et
   joindre au prompt, ne pas la faire copier. Décrire en mots le principe retenu.
 - Contradiction entre coffre, code et Studio : la signaler au lieu de choisir seul.
 
+## Style attendu : comme les références, ce qui marche sur Roblox
+
+Le rendu doit avoir le niveau et la lisibilité des interfaces de référence du coffre (images de
+référence listées dans `Index-images.md`), c'est-à-dire de ce qui marche sur Roblox. Les ouvrir et
+**traduire en mots** ce qui les fait fonctionner (taille des éléments, contours épais, contraste,
+volume des boutons, hiérarchie, densité), puis l'écrire dans le prompt. La palette et la matière
+restent celles du style validé du jeu ; on reprend les principes, on ne copie pas l'image.
+
 ## 3. Écrire le prompt
 
 Prompt en anglais, textes affichés en français. Il doit se suffire à lui-même (l'IA visée ne voit
 ni le dépôt ni le coffre) : remplacer tous les `{...}`, aucune info personnelle.
+
+**Le prompt final est le plus détaillé possible** : les gabarits ci-dessous sont un minimum, pas
+la longueur visée. Décrire un par un chaque élément (forme, proportions, position, taille
+relative), matière et texture, couleurs en hexadécimal par partie, épaisseur des contours,
+lumière et ombrage, états, usage en jeu et taille d'affichage, format et résolution de sortie,
+et la liste de ce qui est interdit. Aucun adjectif vague (« beau », « stylé ») à la place d'une
+description, pour que l'IA génératrice sorte un contenu fiable et reproductible. Vaut aussi pour
+les planches d'objets destinés à un modèle 3D (vues face, profil, trois quarts, fond uni).
 
 ### A. Maquette d'écran
 
