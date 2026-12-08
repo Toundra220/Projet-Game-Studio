@@ -106,6 +106,9 @@ local function majTaches(dossier: Instance)
 	end
 	local faites = math.clamp(total - restantes, 0, total)
 	compteur.Text = ("Tâches %d/%d"):format(faites, total)
+	if total > 0 and faites >= total then
+		compteur.Text = if joueur:GetAttribute("Cle") == true then "Sors par l'entrée" else "Trouve la clé"
+	end
 	-- tout est propre : le compteur passe à l'or terni
 	compteur.TextColor3 = if total > 0 and faites >= total then E.OR_TERNI else E.PAPIER
 	-- une tache de plus : petit sursaut du texte (sauf si le joueur a demandé moins de mouvement)
@@ -122,6 +125,9 @@ task.spawn(function()
 		majTaches(dossier)
 	end)
 	dossier:GetAttributeChangedSignal("Restantes"):Connect(function()
+		majTaches(dossier)
+	end)
+	joueur:GetAttributeChangedSignal("Cle"):Connect(function()
 		majTaches(dossier)
 	end)
 	majTaches(dossier)

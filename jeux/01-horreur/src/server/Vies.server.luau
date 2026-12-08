@@ -214,7 +214,7 @@ local function surPersonnage(joueur: Player, personnage: Model)
 	programmerFinInvincibilite(joueur, numero)
 end
 
--- Victoire : tout est propre et le joueur atteint la porte d'entrée. Le serveur seul décide et chronomètre.
+-- Victoire : tout est propre, le joueur a la clé et atteint la porte d'entrée. Le serveur seul décide et chronomètre.
 local function gagner(joueur: Player, personnage: Model, racine: BasePart)
 	joueur:SetAttribute("Invulnerable", true)
 	local prise: Prise = { numero = nouveauNumero(joueur), personnage = personnage, racine = racine, ancrageAvant = racine.Anchored }
@@ -250,7 +250,7 @@ local function surveillerSortie()
 			if not (personnage and humanoid and humanoid.Health > 0 and racine and racine:IsA("BasePart")) then
 				continue
 			end
-			if prises[joueur] or joueur:GetAttribute("Invulnerable") == true then
+			if prises[joueur] or joueur:GetAttribute("Invulnerable") == true or joueur:GetAttribute("Cle") ~= true then
 				continue
 			end
 			local p = cadre:PointToObjectSpace(racine.Position)

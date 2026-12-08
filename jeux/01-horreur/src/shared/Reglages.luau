@@ -23,9 +23,14 @@ return table.freeze({
 	INVINCIBILITE_APRES_RETOUR = 4,  -- le monstre ignore le joueur ce temps après qu'il a repris la main
 	DUREE_GAME_OVER = 6,             -- écran de fin avant la relance de la partie
 
-	-- Victoire : toutes les taches propres, puis sortir par la porte d'entrée
+	-- Victoire : toutes les taches propres et la clé ramassée, puis sortir par la porte d'entrée
 	DUREE_VICTOIRE = 8,              -- écran de victoire avant la relance
 	DISTANCE_PORTE = 7,              -- studs devant la porte d'entrée pour être « sorti »
+
+	-- Clé de la porte d'entrée (apparaît quand toutes les taches sont propres)
+	POINTS_CLE = table.freeze({ "Etage_Chambre2", "Garage" }), -- noms dans workspace.PointsPatrouille
+	HAUTEUR_CLE = 2.5,               -- studs au-dessus du point
+	DISTANCE_CLE = 8,                -- studs pour la ramasser
 
 	-- Screamer (client)
 	SCREAMER_ZOOM_DEPART = 0.85,     -- échelle de l'image à l'apparition...

@@ -6,6 +6,7 @@
 **Ce qui existe déjà et ne change pas de nom**
 - Attributs du monstre `workspace.MonstreRodin` écrits par le serveur : `Etat` (attente, patrouille, soupcon, enquete, alerte, poursuite, recherche, attaque), `Allure` (repos, marche, course), `CibleId`, `Present`, `Regard`. « En chasse » = `Etat` vaut alerte, poursuite ou attaque.
 - Attributs du joueur (Player) écrits par `Vies.server` : `Vies` (nombre, la seule source pour le HUD, remplace l'événement ViesChangees), `Invulnerable` (booléen).
+- Attribut du joueur `Cle` (écrit par `Cle.server` seulement) : vrai quand il porte la clé de la porte d'entrée.
 - Taches : attributs `Total` et `Restantes` sur `workspace.Taches`.
 - `ReplicatedStorage.MonstreContact` (BindableEvent, serveur) : MonstreIA -> Vies.
 
@@ -16,7 +17,7 @@
 | JoueurAttrape | le joueur pris | viesRestantes | au contact, s'il n'est pas invulnérable |
 | Respawn | ce joueur | aucun | fin de l'écran noir : il a été téléporté et reprend la main |
 | PartieTerminee | ce joueur | aucun | après le screamer quand il n'a plus de vie |
-| Victoire | ce joueur | durée de la partie (s) | toutes les taches propres et joueur devant `PorteEntree` ; relance après DUREE_VICTOIRE (`Respawn`) |
+| Victoire | ce joueur | durée de la partie (s) | toutes les taches propres, clé ramassée et joueur devant `PorteEntree` ; relance après DUREE_VICTOIRE (`Respawn`) |
 
 **Chronologie d'une prise (t = envoi de JoueurAttrape)** : le serveur fige le joueur et met `Invulnerable` = true. De t à t + DUREE_SCREAMER : screamer. Ensuite, écran noir avec message. À + DELAI_TELEPORTATION dans le noir : PivotTo au `workspace.SpawnLocation`. À t + DUREE_SCREAMER + DUREE_ECRAN_NOIR : le joueur reprend la main, envoi de `Respawn`, fondu de sortie, `Invulnerable` reste vrai encore INVINCIBILITE_APRES_RETOUR. Pas de mort du Humanoid : le joueur garde ses outils et la progression.
 **0 vie** : `PartieTerminee` à la place de l'écran noir, écran de fin DUREE_GAME_OVER, puis relance : 3 vies, taches remises à zéro (`ServerStorage.ReinitialiserTaches`, BindableEvent écouté par Taches.server), spawn, `Respawn`.
