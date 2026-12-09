@@ -189,8 +189,8 @@ evenementBruit.Event:Connect(function(position, portee, source, stade)
 	end
 	-- validation, stade et portée d'écoute : ReactionBruit (source gardée seulement si c'est un vrai joueur présent)
 	local bruit = reaction.normaliser(position, portee, source, stade)
-	if not bruit then
-		return
+	if not bruit or (bruit.source and bruit.source:GetAttribute("EnJeu") ~= true) then
+		return -- invalide, ou fait par un joueur encore dans la cour ou le tutoriel
 	end
 	local entendu = perception.entendre(bruit.position, bruit.portee, bruit.source, bruit.stade)
 	if R.DEBUG then
