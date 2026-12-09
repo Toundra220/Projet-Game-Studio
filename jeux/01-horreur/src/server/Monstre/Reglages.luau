@@ -71,6 +71,7 @@ local DEFAUTS = {
 
 	-- Vitesses (joueur : 16)
 	VITESSE_PATROUILLE = 10,
+	VITESSE_PATROUILLE_CLE = 14,   -- un joueur tient la clé de la porte : il rôde plus vite
 	VITESSE_ENQUETE = 14,          -- pour aller voir une silhouette entrevue (les bruits ont leur vitesse par stade, plus haut)
 	VITESSE_POURSUITE = 24,
 	VITESSE_RECHERCHE = 8,

@@ -486,7 +486,18 @@ function MAJ.attente(maintenant)
 	end
 end
 
+-- la clé prise (attribut posé par Cle.server), la tension monte : il rôde plus vite
+local function vitessePatrouille(): number
+	for _, joueur in Players:GetPlayers() do
+		if joueur:GetAttribute("Cle") == true then
+			return R.VITESSE_PATROUILLE_CLE
+		end
+	end
+	return R.VITESSE_PATROUILLE
+end
+
 function MAJ.patrouille()
+	humanoid.WalkSpeed = vitessePatrouille()
 	if not butPatrouille then
 		butPatrouille = choisirPointPatrouille()
 		cheminPret = false
