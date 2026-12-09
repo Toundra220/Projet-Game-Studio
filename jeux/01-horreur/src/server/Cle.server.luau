@@ -10,6 +10,7 @@ Auteur  : Romain Lesur
 Date    : 2026-12-08
 ]]
 
+local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
@@ -51,6 +52,9 @@ local function creer()
 		copie:Destroy()
 	end)
 
+	copie.Name = "CleDuManoir"
+	copie.ModelStreamingMode = Enum.ModelStreamingMode.Atomic -- arrive entière chez le client
+	CollectionService:AddTag(copie, "CleManoir") -- effets dorés : Client/EffetCle
 	copie.Parent = workspace
 	cle = copie
 	print("[Cle] apparue : " .. point.Name)

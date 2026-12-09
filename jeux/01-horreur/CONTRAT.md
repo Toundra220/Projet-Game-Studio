@@ -7,6 +7,7 @@
 - Attributs du monstre `workspace.MonstreRodin` écrits par le serveur : `Etat` (attente, patrouille, soupcon, enquete, alerte, poursuite, recherche, attaque), `Allure` (repos, marche, course), `CibleId`, `Present`, `Regard`. « En chasse » = `Etat` vaut alerte, poursuite ou attaque.
 - Attributs du joueur (Player) écrits par `Vies.server` : `Vies` (nombre, la seule source pour le HUD, remplace l'événement ViesChangees), `Invulnerable` (booléen).
 - Attribut du joueur `Cle` (écrit par `Cle.server` seulement) : vrai quand il porte la clé de la porte d'entrée.
+- La clé posée porte le tag `CleManoir` (posé par `Cle.server`) : `client/EffetCle` y ajoute les effets dorés.
 - Taches : attributs `Total` et `Restantes` sur `workspace.Taches`.
 - `ReplicatedStorage.MonstreContact` (BindableEvent, serveur) : MonstreIA -> Vies.
 
