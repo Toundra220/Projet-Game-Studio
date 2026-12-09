@@ -40,7 +40,7 @@ local function creer()
 	invite.Triggered:Connect(function(joueur)
 		local racine = joueur.Character and joueur.Character:FindFirstChild("HumanoidRootPart")
 		-- le client déclenche l'invite : le serveur revérifie la distance et l'état du joueur
-		if cle ~= copie or joueur:GetAttribute("Invulnerable") == true or not (racine and racine:IsA("BasePart")) then
+		if cle ~= copie or joueur:GetAttribute("EnJeu") ~= true or joueur:GetAttribute("Invulnerable") == true or not (racine and racine:IsA("BasePart")) then
 			return
 		end
 		if (racine.Position - copie:GetPivot().Position).Magnitude > Reglages.DISTANCE_CLE + 3 then

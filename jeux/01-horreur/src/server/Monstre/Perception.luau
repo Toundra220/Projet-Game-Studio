@@ -88,6 +88,7 @@ function Perception.nouveau(ctx)
 	-- Joueur à ignorer : répit après une prise, ou invulnérable (attribut posé par Vies.server)
 	function self.estIgnore(joueur: Player, maintenant: number): boolean
 		return (ignorerJusqua[joueur] or 0) > maintenant or joueur:GetAttribute("Invulnerable") == true
+			or joueur:GetAttribute("EnJeu") ~= true -- encore dans le lobby
 	end
 
 	function self.oublier(joueur: Player)

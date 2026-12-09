@@ -25,7 +25,8 @@ local ValidationServeur = {}
 -- Personnage vivant du joueur, et sa tête (sinon son HumanoidRootPart).
 function ValidationServeur.personnageVivant(joueur: Player): (Model?, BasePart?)
 	local personnage = joueur.Character
-	if not personnage then
+	-- EnJeu (Partie.server) : pas d'action depuis le lobby, où le monstre ignore le joueur
+	if not personnage or joueur:GetAttribute("EnJeu") ~= true then
 		return nil, nil
 	end
 	local humanoide = personnage:FindFirstChildOfClass("Humanoid")
