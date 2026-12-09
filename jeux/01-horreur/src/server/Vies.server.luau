@@ -56,7 +56,6 @@ type Prise = {
 
 local numeros: { [Player]: number } = {}    -- dernier numéro de séquence donné à chaque joueur
 local prises: { [Player]: Prise } = {}      -- prise en cours (absente sinon)
-local debuts: { [Player]: number } = {}     -- début de la partie de chaque joueur (os.clock du serveur)
 
 -- Nouveau numéro : tout task.delay qui porte un ancien numéro devient sans effet
 local function nouveauNumero(joueur: Player): number
@@ -117,7 +116,7 @@ end
 -- Fin de l'écran noir (ou de l'écran de fin) : relance si plus de vie, dé-figer, Respawn, invincibilité
 local function terminer(joueur: Player, prise: Prise, partieFinie: boolean)
 	if partieFinie then
-		debuts[joueur] = os.clock()
+		joueur:SetAttribute("DebutPartie", workspace:GetServerTimeNow()) -- relance : le chrono repart (attribut posé par Partie.server)
 		joueur:SetAttribute("Vies", Reglages.VIES_DEPART)
 		reinitialiserTaches:Fire(joueur) -- attention : touche les taches de TOUS les joueurs
 	end
@@ -220,7 +219,9 @@ local function gagner(joueur: Player, personnage: Model, racine: BasePart)
 	local prise: Prise = { numero = nouveauNumero(joueur), personnage = personnage, racine = racine, ancrageAvant = racine.Anchored }
 	prises[joueur] = prise
 	figer(prise)
-	Evenements.Victoire:FireClient(joueur, os.clock() - (debuts[joueur] or os.clock()))
+	local debut = joueur:GetAttribute("DebutPartie")
+	local duree = if type(debut) == "number" then workspace:GetServerTimeNow() - debut else 0
+	Evenements.Victoire:FireClient(joueur, duree)
 	task.delay(Reglages.DUREE_VICTOIRE, function()
 		if estActuel(joueur, prise.numero) and joueur.Character == personnage then
 			teleporterAuSpawn(prise)
@@ -263,7 +264,6 @@ end
 task.spawn(surveillerSortie)
 
 local function initialiser(joueur: Player)
-	debuts[joueur] = os.clock()
 	joueur:SetAttribute("Vies", Reglages.VIES_DEPART)
 	joueur:SetAttribute("Invulnerable", false)
 	joueur.CharacterAdded:Connect(function(personnage)
@@ -280,7 +280,6 @@ end
 Players.PlayerRemoving:Connect(function(joueur)
 	numeros[joueur] = nil
 	prises[joueur] = nil
-	debuts[joueur] = nil
 end)
 
 contact.Event:Connect(surContact)
