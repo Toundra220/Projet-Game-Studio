@@ -113,12 +113,31 @@ local function teleporterAuSpawn(prise: Prise)
 	prise.personnage:PivotTo(spawn.CFrame * CFrame.new(0, dessus, 0))
 end
 
+-- Le manoir est partagé : vrai si quelqu'un d'autre est en train d'y jouer
+local function equipierEnJeu(joueur: Player): boolean
+	for _, autre in Players:GetPlayers() do
+		if autre ~= joueur and autre:GetAttribute("EnJeu") == true then
+			return true
+		end
+	end
+	return false
+end
+
+-- Nouvelle partie pour ce joueur : 3 vies, plus de clé. Le manoir (taches, chrono) n'est refait que si
+-- demandé : le 0 vie d'un joueur ne doit pas effacer le ménage de ses équipiers.
+local function relancer(joueur: Player, refaireManoir: boolean)
+	joueur:SetAttribute("Vies", Reglages.VIES_DEPART)
+	joueur:SetAttribute("Cle", nil) -- Cle.server la fait réapparaître si le manoir reste propre
+	if refaireManoir then
+		joueur:SetAttribute("DebutPartie", workspace:GetServerTimeNow()) -- le chrono repart (attribut posé par Partie.server)
+		reinitialiserTaches:Fire(joueur) -- touche les taches de TOUS les joueurs
+	end
+end
+
 -- Fin de l'écran noir (ou de l'écran de fin) : relance si plus de vie, dé-figer, Respawn, invincibilité
-local function terminer(joueur: Player, prise: Prise, partieFinie: boolean)
+local function terminer(joueur: Player, prise: Prise, partieFinie: boolean, victoire: boolean?)
 	if partieFinie then
-		joueur:SetAttribute("DebutPartie", workspace:GetServerTimeNow()) -- relance : le chrono repart (attribut posé par Partie.server)
-		joueur:SetAttribute("Vies", Reglages.VIES_DEPART)
-		reinitialiserTaches:Fire(joueur) -- attention : touche les taches de TOUS les joueurs
+		relancer(joueur, victoire == true or not equipierEnJeu(joueur))
 	end
 	defiger(joueur, prise)
 	prises[joueur] = nil
@@ -204,8 +223,7 @@ local function surPersonnage(joueur: Player, personnage: Model)
 	local numero = nouveauNumero(joueur)
 	local vies = joueur:GetAttribute("Vies")
 	if type(vies) ~= "number" or vies <= 0 then
-		joueur:SetAttribute("Vies", Reglages.VIES_DEPART)
-		reinitialiserTaches:Fire(joueur)
+		relancer(joueur, not equipierEnJeu(joueur))
 	end
 	-- l'ancien personnage (ancré) est détruit par Roblox : rien à dé-figer sur le nouveau
 	Evenements.Respawn:FireClient(joueur) -- le client quitte l'écran noir / de fin
@@ -213,10 +231,16 @@ local function surPersonnage(joueur: Player, personnage: Model)
 	programmerFinInvincibilite(joueur, numero)
 end
 
--- Victoire : tout est propre, le joueur a la clé et atteint la porte d'entrée. Le serveur seul décide et chronomètre.
+-- Victoire : tout est propre, un joueur a la clé et atteint la porte d'entrée : toute l'équipe en jeu gagne.
+-- Le serveur seul décide et chronomètre.
 local function gagner(joueur: Player, personnage: Model, racine: BasePart)
 	joueur:SetAttribute("Invulnerable", true)
-	local prise: Prise = { numero = nouveauNumero(joueur), personnage = personnage, racine = racine, ancrageAvant = racine.Anchored }
+	local enCours = prises[joueur] -- équipier attrapé à ce moment : sa racine est déjà ancrée par la prise
+	local ancrage = racine.Anchored
+	if enCours and enCours.personnage == personnage then
+		ancrage = enCours.ancrageAvant
+	end
+	local prise: Prise = { numero = nouveauNumero(joueur), personnage = personnage, racine = racine, ancrageAvant = ancrage }
 	prises[joueur] = prise
 	figer(prise)
 	local debut = joueur:GetAttribute("DebutPartie")
@@ -225,9 +249,21 @@ local function gagner(joueur: Player, personnage: Model, racine: BasePart)
 	task.delay(Reglages.DUREE_VICTOIRE, function()
 		if estActuel(joueur, prise.numero) and joueur.Character == personnage then
 			teleporterAuSpawn(prise)
-			terminer(joueur, prise, true) -- 3 vies, taches remises à zéro, chrono relancé
+			terminer(joueur, prise, true, true) -- 3 vies, taches remises à zéro, chrono relancé
 		end
 	end)
+end
+
+local function gagnerEnEquipe()
+	for _, joueur in Players:GetPlayers() do
+		local personnage = joueur.Character
+		local humanoid = personnage and personnage:FindFirstChildOfClass("Humanoid")
+		local racine = personnage and personnage:FindFirstChild("HumanoidRootPart")
+		if joueur:GetAttribute("EnJeu") == true and personnage and humanoid and humanoid.Health > 0
+			and racine and racine:IsA("BasePart") then
+			gagner(joueur, personnage, racine)
+		end
+	end
 end
 
 local function surveillerSortie()
@@ -256,7 +292,8 @@ local function surveillerSortie()
 			end
 			local p = cadre:PointToObjectSpace(racine.Position)
 			if math.abs(p.X) <= taille.X / 2 and math.abs(p.Y) <= taille.Y / 2 and math.abs(p.Z) <= Reglages.DISTANCE_PORTE then
-				gagner(joueur, personnage, racine)
+				gagnerEnEquipe()
+				break
 			end
 		end
 	end
