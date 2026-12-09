@@ -79,6 +79,13 @@ sursaut.Parent = compteur
 
 ecran.Parent = joueur:WaitForChild("PlayerGui")
 
+-- caché dans la cour et pendant l'intro
+local function majVisibilite()
+	ecran.Enabled = joueur:GetAttribute("EnJeu") == true
+end
+joueur:GetAttributeChangedSignal("EnJeu"):Connect(majVisibilite)
+majVisibilite()
+
 -- Vies : on allume autant de bougies que de vies ; on anime seulement une vraie perte ou un gain
 local viesAffichees: number? = nil
 local function majVies()

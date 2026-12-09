@@ -27,6 +27,10 @@ return table.freeze({
 	DUREE_VICTOIRE = 8,              -- écran de victoire avant la relance
 	DISTANCE_PORTE = 7,              -- studs devant la porte d'entrée pour être « sorti »
 
+	-- Cour d'attente (zones devant le manoir)
+	LOBBY_MAX_JOUEURS = 4,           -- joueurs par cercle
+	LOBBY_DELAI = 15,                -- secondes de décompte avant le départ
+
 	-- Clé de la porte d'entrée (apparaît quand toutes les taches sont propres)
 	POINTS_CLE = table.freeze({ "Etage_Chambre2", "Garage" }), -- noms dans workspace.PointsPatrouille
 	HAUTEUR_CLE = 2.5,               -- studs au-dessus du point

@@ -13,6 +13,8 @@
 
 - Attributs du joueur `EnJeu` (vrai après le lobby) et `DebutPartie` (`GetServerTimeNow()` du départ), écrits par `Partie.server` ; `Vies.server` remet `DebutPartie` à chaque relance. Tant que `EnJeu` n'est pas vrai : le monstre ignore le joueur, qui ne peut ni ramasser ni nettoyer.
 
+- Attribut du joueur `DansLeManoir` (écrit par `LobbyZones.server`) : vrai après le décompte d'un cercle de la cour. `CommencerPartie` n'est accepté qu'ensuite.
+
 **RemoteEvent client -> serveur** : `ReplicatedStorage.CommencerPartie` (aucun argument), envoyé par le lobby, sans effet après la première fois.
 
 **RemoteEvents serveur -> client** : `ReplicatedStorage.Evenements`, créés par `server/Evenements.luau`. Aucun n'est écouté côté serveur.

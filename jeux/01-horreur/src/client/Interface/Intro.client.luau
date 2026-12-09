@@ -1,6 +1,8 @@
 --!strict
 --[[
-	Rôle    : lobby au lancement (remplace l'ancien Briefing), une seule fois par session :
+	Rôle    : intro à l'arrivée dans le manoir (après la cour d'attente), une seule fois par session.
+	          Tant que le serveur n'a pas posé « DansLeManoir » (LobbyZones), seule l'ambiance de nuit
+	          de la cour est appliquée, localement. Ensuite :
 	          1. Écran titre : caméra lente dans le hall du manoir, titre « Nettoyer les tâches », bouton « Commencer ».
 	          2. Tutoriel en fiches (parchemin, une capture du jeu par étape) : Précédent / Suivant / Jouer,
 	             et « Passer » pour qui connaît déjà.
@@ -68,9 +70,31 @@ local CAMERA_DEPART = Vector3.new(172, 18, 188)
 local CAMERA_FIN = Vector3.new(227, 15, 188)
 local DUREE_TRAVELLING = 40 -- secondes pour un aller ; puis retour (aller-retour sans fin)
 
+-- ===== Dans la cour : nuit et brume, pour ce joueur seulement =====
+if joueur:GetAttribute("DansLeManoir") ~= true then
+	local Lighting = game:GetService("Lighting")
+	local atmosphere = Lighting:FindFirstChildOfClass("Atmosphere")
+	local heure = Lighting.ClockTime
+	local densite = atmosphere and atmosphere.Density
+	local couleur = atmosphere and atmosphere.Color
+	Lighting.ClockTime = 0
+	if atmosphere then
+		atmosphere.Density = 0.38
+		atmosphere.Color = Color3.fromRGB(70, 78, 96)
+	end
+	while joueur:GetAttribute("DansLeManoir") ~= true do
+		joueur:GetAttributeChangedSignal("DansLeManoir"):Wait()
+	end
+	Lighting.ClockTime = heure
+	if atmosphere then
+		atmosphere.Density = densite :: number
+		atmosphere.Color = couleur :: Color3
+	end
+end
+
 -- ===== Écran =====
 local ecran = Instance.new("ScreenGui")
-ecran.Name = "Lobby"
+ecran.Name = "Intro"
 ecran.ResetOnSpawn = false
 ecran.IgnoreGuiInset = true
 ecran.DisplayOrder = 60 -- au dessus du HUD, sous l'écran noir (100) et la victoire (110)

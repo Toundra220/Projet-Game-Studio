@@ -1,7 +1,7 @@
 --!strict
 --[[
 	Rôle    : début de la partie d'un joueur. Le lobby (client) envoie CommencerPartie quand le joueur
-	          a lu le tutoriel ; le serveur pose alors deux attributs du Player :
+	          a lu le tutoriel (accepté seulement s'il est passé par la cour : attribut DansLeManoir) ; le serveur pose alors deux attributs du Player :
 	            EnJeu (booléen)        : vrai après le lobby (une seule fois par session)
 	            DebutPartie (nombre)   : workspace:GetServerTimeNow() du départ, lu par le chrono (client)
 	                                     et par Vies.server (temps de la victoire)
@@ -23,8 +23,8 @@ if not (commencer and commencer:IsA("RemoteEvent")) then
 end
 
 ;(commencer :: RemoteEvent).OnServerEvent:Connect(function(joueur: Player)
-	if joueur:GetAttribute("EnJeu") == true then
-		return -- déjà commencé : un client ne peut pas remettre son chrono à zéro
+	if joueur:GetAttribute("EnJeu") == true or joueur:GetAttribute("DansLeManoir") ~= true then
+		return -- pas encore sorti de la cour, ou déjà commencé : un client ne peut pas remettre son chrono à zéro
 	end
 	joueur:SetAttribute("EnJeu", true)
 	joueur:SetAttribute("DebutPartie", workspace:GetServerTimeNow())
