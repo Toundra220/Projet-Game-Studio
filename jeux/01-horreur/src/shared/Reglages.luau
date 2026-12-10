@@ -29,7 +29,7 @@ return table.freeze({
 
 	-- Cour d'attente (zones devant le manoir)
 	LOBBY_MAX_JOUEURS = 4,           -- joueurs par cercle
-	LOBBY_DELAI = 15,                -- secondes de décompte avant le départ
+	LOBBY_DELAI = 25,                -- secondes de décompte avant le départ
 
 	-- Clé de la porte d'entrée (apparaît quand toutes les taches sont propres)
 	POINTS_CLE = table.freeze({ "Etage_Chambre2", "Garage" }), -- noms dans workspace.PointsPatrouille

@@ -39,7 +39,7 @@ Une seule place, deux sortes de serveurs :
 ## Règles de jeu retenues (les changer seulement si Romain le demande)
 - Le **premier entré** dans un cercle est le créateur : lui seul choisit la taille (1 à 4) et le mode.
 - Son nom s'affiche sur le cercle (« Groupe de … ») et c'est lui qui figure au classement pour le groupe.
-- Départ 15 s après la première entrée.
+- Départ 25 s après la première entrée.
 - Cercle complet : mur transparent, personne n'entre ni ne sort jusqu'au départ.
 
 ## Le serveur décide de tout
