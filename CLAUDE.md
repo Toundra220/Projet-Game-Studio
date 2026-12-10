@@ -19,6 +19,7 @@ Au début de chaque session :
 4. Pour formuler et tester : `07-Methode/Regles-de-prompt.md`.
 
 Pendant et après :
+- **À chaque nouvelle fonctionnalité (ou changement de jeu, de code ou de la place Studio), mettre le coffre à jour avant de dire « fini »** : `01-Conception/Etat-du-jeu.md`, la fiche du système touché, `03-Code-Luau/Carte-du-code.md` si un fichier apparaît ou disparaît, `01-Conception/La-place-Studio.md` si la place change, `05-Credits/` si un élément est ajouté.
 - Si une info du coffre contredit le dépôt ou Studio, le signaler au lieu de choisir seul.
 - Quand Romain valide un résultat, proposer une fiche dans `06-Styles-valides/` (prompt exact, réglages, capture) et mettre à jour la fiche concernée (réglages, état du code).
 - Marquer `(non vérifié)` ce qui n'est pas sûr. Ne jamais inventer un ID d'asset ou une API.
