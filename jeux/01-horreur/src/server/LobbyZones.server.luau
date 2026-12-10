@@ -240,9 +240,28 @@ local function degager(zone: Zone)
 	end
 end
 
+local enRoute: { [Player]: Partie } = {}
+Players.PlayerRemoving:Connect(function(joueur)
+	enRoute[joueur] = nil
+end)
+
 TeleportService.TeleportInitFailed:Connect(function(joueur: Player, _, message: string)
-	warn("LobbyZones : départ raté pour " .. joueur.Name .. " : " .. message)
+	local partie = enRoute[joueur]
+	enRoute[joueur] = nil
 	joueur:SetAttribute("Depart", nil)
+	if not (RunService:IsStudio() and partie) then
+		warn("LobbyZones : départ raté pour " .. joueur.Name .. " : " .. message)
+		return
+	end
+	-- shortcut: le test Studio à plusieurs fenêtres ne sait pas téléporter, le groupe joue dans ce
+	-- serveur (un seul manoir pour tous les groupes). Le jeu publié ne passe jamais ici.
+	warn("LobbyZones : Studio ne peut pas téléporter, " .. joueur.Name .. " joue dans ce serveur")
+	workspace:SetAttribute(Modes.ATTRIBUT, partie.mode)
+	joueur:SetAttribute("ChefGroupe", partie.chef)
+	joueur:SetAttribute("DansLeManoir", true)
+	if joueur.Character then
+		placerDansLeManoir(joueur.Character, table.find(partie.membres, joueur.UserId) or 2)
+	end
 end)
 
 -- Un serveur réservé neuf par groupe : son manoir, ses tâches et son monstre sont à lui
@@ -254,7 +273,11 @@ local function envoyer(membres: { Player }, mode: string)
 	end
 	local options = Instance.new("TeleportOptions")
 	options.ReservedServerId = HttpService:GenerateGUID(false)
-	options:SetTeleportData({ partie = true, mode = mode, chef = ids[1], membres = ids })
+	local partie = { partie = true, mode = mode, chef = ids[1], membres = ids }
+	options:SetTeleportData(partie)
+	for _, joueur in membres do
+		enRoute[joueur] = partie
+	end
 	task.spawn(function()
 		local ok, err = pcall(TeleportService.TeleportAsync, TeleportService, game.PlaceId, membres, options)
 		if not ok then

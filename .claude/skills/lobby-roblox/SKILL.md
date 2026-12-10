@@ -85,6 +85,7 @@ local reserve = game.PrivateServerId ~= "" and game.PrivateServerOwnerId == 0
 | Arrivant en cours de partie = temps record | il prend le chrono de l'équipe |
 | DataStore refusé en Studio | repli en mémoire, et le dire sur le tableau |
 | Test de téléportation sur l'ancien code | **enregistrer la place avant** : le serveur d'arrivée charge la version enregistrée |
+| Test à plusieurs fenêtres : `Cannot Teleport in the current Studio context` | dans `TeleportInitFailed`, en Studio seulement, lancer la partie dans le serveur de test |
 
 ## Tester
 1. Solo : entrer dans un cercle, choisir par un vrai clic, attendre le départ ; à l'arrivée, lire côté
