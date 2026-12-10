@@ -1,6 +1,6 @@
 --!strict
 --[[
-	Rôle    : écran de victoire (parchemin, clé, temps de la partie). Affiché à la réception de
+	Rôle    : écran de victoire (parchemin, clé, temps de la partie et mode). Affiché à la réception de
 	          Victoire, retiré au Respawn suivant. Il ne décide rien : le serveur (Vies.server)
 	          constate la victoire et mesure le temps.
 	Origine : ÉCRIT PAR CLAUDE
@@ -36,8 +36,8 @@ local temps = ligne("Temps", 0.8, 0.09, E.ENCRE)
 
 local victoire = Evenements:WaitForChild("Victoire") :: RemoteEvent
 local respawn = Evenements:WaitForChild("Respawn") :: RemoteEvent
-victoire.OnClientEvent:Connect(function(duree: number)
-	temps.Text = ("Temps : %d min %02d s"):format(duree // 60, math.floor(duree % 60))
+victoire.OnClientEvent:Connect(function(duree: number, mode: string)
+	temps.Text = ("Temps : %d min %02d s · %s"):format(duree // 60, math.floor(duree % 60), mode)
 	plein.montrer()
 end)
 respawn.OnClientEvent:Connect(function()

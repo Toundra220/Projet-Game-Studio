@@ -24,6 +24,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
 
 local Reglages = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Reglages"))
+local Modes = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Modes"))
 local Evenements = require(script.Parent:WaitForChild("Evenements"))
 
 -- Absent de Reglages : marge au-dessus du spawn pour ne pas apparaître dans le sol (studs)
@@ -245,7 +246,7 @@ local function gagner(joueur: Player, personnage: Model, racine: BasePart)
 	figer(prise)
 	local debut = joueur:GetAttribute("DebutPartie")
 	local duree = if type(debut) == "number" then workspace:GetServerTimeNow() - debut else 0
-	Evenements.Victoire:FireClient(joueur, duree)
+	Evenements.Victoire:FireClient(joueur, duree, Modes.courant().nom)
 	task.delay(Reglages.DUREE_VICTOIRE, function()
 		if estActuel(joueur, prise.numero) and joueur.Character == personnage then
 			teleporterAuSpawn(prise)

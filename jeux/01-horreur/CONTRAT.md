@@ -15,7 +15,9 @@
 
 - Attribut du joueur `DansLeManoir` (écrit par `LobbyZones.server`) : vrai après le décompte d'un cercle de la cour. `CommencerPartie` n'est accepté qu'ensuite.
 
-**RemoteEvent client -> serveur** : `ReplicatedStorage.CommencerPartie` (aucun argument), envoyé par le lobby, sans effet après la première fois.
+- Mode de difficulté : attribut `Mode` de `workspace` (Facile, Normal, Difficile ; absent = Facile), écrit par `LobbyZones.server` au départ d'un groupe quand le manoir est vide. Réglages : `src/shared/Modes.luau`. Attribut du joueur `ChoixMode` : posé tant qu'il peut choisir le mode de son cercle.
+
+**RemoteEvent client -> serveur** : `ReplicatedStorage.CommencerPartie` (aucun argument), envoyé par le lobby, sans effet après la première fois. `ReplicatedStorage.ChoisirMode` (nom du mode), accepté seulement du premier joueur d'un cercle, manoir vide.
 
 **RemoteEvents serveur -> client** : `ReplicatedStorage.Evenements`, créés par `server/Evenements.luau`. Aucun n'est écouté côté serveur.
 | Nom | Envoyé à | Arguments | Quand |
@@ -24,7 +26,7 @@
 | JoueurAttrape | le joueur pris | viesRestantes | au contact, s'il n'est pas invulnérable |
 | Respawn | ce joueur | aucun | fin de l'écran noir : il a été téléporté et reprend la main |
 | PartieTerminee | ce joueur | aucun | après le screamer quand il n'a plus de vie |
-| Victoire | chaque joueur `EnJeu` (victoire d'équipe) | durée de la partie (s) | toutes les taches propres, clé ramassée et joueur devant `PorteEntree` ; relance après DUREE_VICTOIRE (`Respawn`) |
+| Victoire | chaque joueur `EnJeu` (victoire d'équipe) | durée de la partie (s), nom du mode | toutes les taches propres, clé ramassée et joueur devant `PorteEntree` ; relance après DUREE_VICTOIRE (`Respawn`) |
 
 **Chronologie d'une prise (t = envoi de JoueurAttrape)** : le serveur fige le joueur et met `Invulnerable` = true. De t à t + DUREE_SCREAMER : screamer. Ensuite, écran noir avec message. À + DELAI_TELEPORTATION dans le noir : PivotTo au `workspace.SpawnLocation`. À t + DUREE_SCREAMER + DUREE_ECRAN_NOIR : le joueur reprend la main, envoi de `Respawn`, fondu de sortie, `Invulnerable` reste vrai encore INVINCIBILITE_APRES_RETOUR. Pas de mort du Humanoid : le joueur garde ses outils et la progression.
 **0 vie** : `PartieTerminee` à la place de l'écran noir, écran de fin DUREE_GAME_OVER, puis relance : 3 vies, plus de clé, spawn, `Respawn`. Les taches ne sont remises à zéro (`ServerStorage.ReinitialiserTaches`, BindableEvent écouté par Taches.server) que si aucun autre joueur n'est `EnJeu`, ou après une victoire.
