@@ -2,8 +2,8 @@
 --[[
 	Rôle    : panneau affiché au premier joueur d'un cercle de la cour : combien de joueurs (1 à 4)
 	          et quel mode (Facile, Normal, Difficile). Parchemin et boutons de la DA du manoir.
-	          Le serveur (LobbyZones) pose les attributs « ChoixJoueurs », « ChoixMode » et
-	          « ModeImpose » ; un clic envoie ChoisirJoueurs ou ChoisirMode, revérifiés côté serveur,
+	          Le serveur (LobbyZones) pose les attributs « ChoixJoueurs » et « ChoixMode » ;
+	          un clic envoie ChoisirJoueurs ou ChoisirMode, revérifiés côté serveur,
 	          et le bouton allumé ne suit que sa réponse.
 	          Souris, tactile (Activated) et manette (bouton Select pour naviguer dans l'interface).
 Origine : ÉCRIT PAR CLAUDE
@@ -107,7 +107,7 @@ titre("TitreJoueurs", "Combien de joueurs ?", 30)
 local boutonsJoueurs = rangee("Joueurs", 64, nombres, function(n)
 	choisirJoueurs:FireServer(n)
 end)
-local titreMode = titre("TitreMode", "Quel mode ?", 128)
+titre("TitreMode", "Quel mode ?", 128)
 local boutonsMode = rangee("Modes", 162, Modes.ORDRE :: any, function(nom)
 	choisirMode:FireServer(nom)
 end)
@@ -129,10 +129,9 @@ local function afficher()
 	ecran.Enabled = n ~= nil
 	marquer(boutonsJoueurs, n)
 	marquer(boutonsMode, joueur:GetAttribute("ChoixMode"))
-	titreMode.Text = if joueur:GetAttribute("ModeImpose") then "Mode de la partie en cours" else "Quel mode ?"
 end
 
-for _, attribut in { "ChoixJoueurs", "ChoixMode", "ModeImpose" } do
+for _, attribut in { "ChoixJoueurs", "ChoixMode" } do
 	joueur:GetAttributeChangedSignal(attribut):Connect(afficher)
 end
 ecran.Parent = joueur:WaitForChild("PlayerGui")

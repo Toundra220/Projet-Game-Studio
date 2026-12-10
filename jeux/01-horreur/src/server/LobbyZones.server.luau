@@ -2,28 +2,30 @@
 --[[
 	Rôle    : zones d'attente de la cour (Workspace.Lobby.Zones, construit par outils-studio/ConstruireLobby).
 	          Le serveur seul décide : il regarde qui est dans chaque cercle (4 au plus, premiers arrivés),
-	          lance un décompte dès qu'il y a un joueur, écrit les panneaux (répliqués à tous), puis
-	          téléporte le groupe dans le hall du manoir et pose l'attribut « DansLeManoir » du Player.
-	          Le client enchaîne alors sur l'écran titre et le tutoriel (Interface/Intro).
+	          lance un décompte dès qu'il y a un joueur, écrit les panneaux (répliqués à tous), puis envoie
+	          le groupe dans son propre serveur réservé de la même place (TeleportService) : les parties
+	          sont simultanées et séparées. Les serveurs publics ne font que la cour.
+	          Dans le serveur réservé, ce même script place les arrivants dans le hall du manoir et pose
+	          l'attribut « DansLeManoir » du Player ; le client enchaîne sur l'écran titre et le tutoriel
+	          (Interface/Intro).
 	          Le premier joueur entré dans un cercle choisit la taille du groupe (1 à 4, au-delà on ne rentre
 	          pas) et le mode de difficulté (Shared/Modes) : RemoteEvents ChoisirJoueurs et ChoisirMode,
-	          revérifiés ici ; attributs « ChoixJoueurs », « ChoixMode », « ModeImpose » du Player.
+	          revérifiés ici ; attributs « ChoixJoueurs » et « ChoixMode » du Player.
 	          Le panneau porte le nom de ce créateur. Cercle complet : un mur transparent se lève, personne
-	          n'entre ni ne sort jusqu'au départ (baisser puis remonter la taille l'ouvre). Au départ, chaque
-	          membre garde « ChefGroupe » (UserId du créateur) : c'est lui qui figure au classement.
-	          Au départ, le mode devient l'attribut « Mode » de workspace. Le manoir et le monstre sont communs :
-	          tant que quelqu'un y est, les groupes suivants jouent dans le mode déjà en cours.
-	          Une seule place pour l'instant : TeleportService ne fonctionne pas dans Studio.
-	          shortcut: tous les groupes partagent le même manoir (taches communes) ; passer à des
-	          serveurs réservés (TeleportService) quand le jeu sera publié avec plusieurs groupes.
+	          n'entre ni ne sort jusqu'au départ (baisser puis remonter la taille l'ouvre).
+	          Le groupe voyage avec son mode et son créateur (données de téléportation, posées par le serveur) :
+	          à l'arrivée, mode = attribut « Mode » de workspace, « ChefGroupe » = UserId du créateur (c'est lui
+	          qui figure au classement). Une téléportation ratée laisse le joueur dans le cercle : nouvel essai.
 	Origine : ÉCRIT PAR CLAUDE
 	Auteur  : Romain Lesur
 	Date    : 2026-12-10
 ]]
 
+local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local ServerStorage = game:GetService("ServerStorage")
+local RunService = game:GetService("RunService")
+local TeleportService = game:GetService("TeleportService")
 
 local Partage = ReplicatedStorage:WaitForChild("Shared")
 local Reglages = require(Partage:WaitForChild("Reglages"))
@@ -65,17 +67,45 @@ end
 local lobby = workspace:FindFirstChild("Lobby")
 local dossierZones = lobby and lobby:FindFirstChild("Zones")
 
-local function accueillir(joueur: Player)
-	if not dossierZones then
-		joueur:SetAttribute("DansLeManoir", true) -- pas de cour dans la place : on joue directement
+type Partie = { mode: string, chef: number, membres: { number } }
+
+-- Les données d'un groupe parti d'une cour, ou nil (arrivée ordinaire dans un serveur public)
+local function lirePartie(donnees: unknown): Partie?
+	local d = donnees :: any
+	if type(d) ~= "table" or d.partie ~= true or not Modes.existe(d.mode) or type(d.chef) ~= "number" or type(d.membres) ~= "table" then
+		return nil
 	end
-	joueur.CharacterAdded:Connect(function(personnage)
-		-- réapparition (reset) pendant la partie : retour au manoir, pas dans la cour
+	return d
+end
+assert(lirePartie(nil) == nil and lirePartie({ partie = true, mode = "?" }) == nil, "LobbyZones.lirePartie : accepte n'importe quoi")
+assert(lirePartie({ partie = true, mode = Modes.DEFAUT, chef = 1, membres = { 1 } }), "LobbyZones.lirePartie : refuse un groupe valable")
+
+-- Serveur réservé = serveur de partie (un serveur privé payant a un propriétaire : il garde la cour).
+-- Dans Studio les identifiants de serveur ne disent rien : on s'en remet aux données reçues.
+local serveurDePartie = not RunService:IsStudio() and game.PrivateServerId ~= "" and game.PrivateServerOwnerId == 0
+
+local function accueillir(joueur: Player)
+	local partie = lirePartie(joueur:GetJoinData().TeleportData)
+	if partie then
+		serveurDePartie = true
+		workspace:SetAttribute(Modes.ATTRIBUT, partie.mode) -- le monstre le lit en direct
+		joueur:SetAttribute("ChefGroupe", partie.chef)
+	end
+	local rang = (partie and table.find(partie.membres, joueur.UserId)) or 2
+	local function arriver(personnage: Model)
+		-- arrivée du groupe, ou réapparition pendant la partie : au manoir, pas dans la cour
 		if joueur:GetAttribute("DansLeManoir") == true then
 			personnage:WaitForChild("HumanoidRootPart", 5)
-			task.defer(placerDansLeManoir, personnage, 2)
+			task.defer(placerDansLeManoir, personnage, rang)
 		end
-	end)
+	end
+	joueur.CharacterAdded:Connect(arriver)
+	if serveurDePartie or not dossierZones then -- pas de cour dans la place : on joue directement
+		joueur:SetAttribute("DansLeManoir", true)
+		if joueur.Character then
+			task.spawn(arriver, joueur.Character)
+		end
+	end
 end
 Players.PlayerAdded:Connect(accueillir)
 for _, joueur in Players:GetPlayers() do
@@ -133,8 +163,8 @@ for _, modele in dossierZones:GetChildren() do
 end
 
 local function dansLeCercle(zone: Zone, joueur: Player): boolean
-	if joueur:GetAttribute("DansLeManoir") == true then
-		return false
+	if joueur:GetAttribute("Depart") == true then
+		return false -- téléportation en route
 	end
 	local personnage = joueur.Character
 	local humanoide = personnage and personnage:FindFirstChildOfClass("Humanoid")
@@ -148,15 +178,6 @@ local function dansLeCercle(zone: Zone, joueur: Player): boolean
 	local enferme = zone.mur.Parent ~= nil and table.find(zone.membres, joueur) ~= nil
 	local rayon = zone.anneau.Size.Y / 2 + (if enferme then 6 else 0)
 	return Vector2.new(ecart.X, ecart.Z).Magnitude <= rayon and ecart.Y > 0 and ecart.Y < (if enferme then 40 else 14)
-end
-
-local function manoirOccupe(): boolean
-	for _, joueur in Players:GetPlayers() do
-		if joueur:GetAttribute("DansLeManoir") == true then
-			return true
-		end
-	end
-	return false
 end
 
 local function evenement(nom: string): RemoteEvent
@@ -178,7 +199,7 @@ end
 
 evenement("ChoisirMode").OnServerEvent:Connect(function(joueur: Player, nom: unknown)
 	local zone = zoneMenee(joueur)
-	if zone and Modes.existe(nom) and not manoirOccupe() then
+	if zone and Modes.existe(nom) then
 		zone.mode = nom :: string
 		joueur:SetAttribute("ChoixMode", zone.mode)
 	end
@@ -199,7 +220,7 @@ local function degager(zone: Zone)
 	for _, joueur in Players:GetPlayers() do
 		local personnage = joueur.Character
 		local racine = personnage and personnage:FindFirstChild("HumanoidRootPart")
-		if not (personnage and racine and racine:IsA("BasePart")) or joueur:GetAttribute("DansLeManoir") == true then
+		if not (personnage and racine and racine:IsA("BasePart")) or joueur:GetAttribute("Depart") == true then
 			continue
 		end
 		local ecart = racine.Position - zone.anneau.Position
@@ -219,7 +240,33 @@ local function degager(zone: Zone)
 	end
 end
 
-while true do
+TeleportService.TeleportInitFailed:Connect(function(joueur: Player, _, message: string)
+	warn("LobbyZones : départ raté pour " .. joueur.Name .. " : " .. message)
+	joueur:SetAttribute("Depart", nil)
+end)
+
+-- Un serveur réservé neuf par groupe : son manoir, ses tâches et son monstre sont à lui
+local function envoyer(membres: { Player }, mode: string)
+	local ids = {}
+	for _, joueur in membres do
+		table.insert(ids, joueur.UserId)
+		joueur:SetAttribute("Depart", true)
+	end
+	local options = Instance.new("TeleportOptions")
+	options.ReservedServerId = HttpService:GenerateGUID(false)
+	options:SetTeleportData({ partie = true, mode = mode, chef = ids[1], membres = ids })
+	task.spawn(function()
+		local ok, err = pcall(TeleportService.TeleportAsync, TeleportService, game.PlaceId, membres, options)
+		if not ok then
+			warn("LobbyZones : départ impossible : " .. tostring(err))
+			for _, joueur in membres do
+				joueur:SetAttribute("Depart", nil)
+			end
+		end
+	end)
+end
+
+while not serveurDePartie do
 	local maintenant = workspace:GetServerTimeNow()
 	for _, zone in zones do
 		local presents = {}
@@ -237,22 +284,7 @@ while true do
 		elseif not zone.depart then
 			zone.depart = maintenant + DELAI
 		elseif maintenant >= zone.depart then
-			if not manoirOccupe() then
-				workspace:SetAttribute(Modes.ATTRIBUT, zone.mode) -- avant l'arrivée : le monstre le lit en direct
-				-- manoir vide : ce que des joueurs partis avaient nettoyé redevient sale
-				local reinitialiser = ServerStorage:FindFirstChild("ReinitialiserTaches")
-				if reinitialiser and reinitialiser:IsA("BindableEvent") then
-					reinitialiser:Fire()
-				end
-			end
-			local createurId = zone.membres[1].UserId
-			for rang, joueur in zone.membres do
-				if joueur.Character then
-					joueur:SetAttribute("ChefGroupe", createurId)
-					joueur:SetAttribute("DansLeManoir", true)
-					placerDansLeManoir(joueur.Character, rang)
-				end
-			end
+			envoyer(zone.membres, zone.mode)
 			zone.membres = {}
 			zone.depart = nil
 			zone.mode, zone.taille = Modes.DEFAUT, MAX -- le suivant choisit à son tour
@@ -266,20 +298,17 @@ while true do
 		local createur = zone.membres[1]
 		zone.chef.Text = if createur then "Groupe de " .. createur.DisplayName else ""
 
-		local mode = if manoirOccupe() then Modes.courant().nom else zone.mode
-		zone.joueurs.Text = ("%d / %d joueurs – %s"):format(#zone.membres, zone.taille, mode)
+		zone.joueurs.Text = ("%d / %d joueurs – %s"):format(#zone.membres, zone.taille, zone.mode)
 		zone.etat.Text = if zone.depart
 			then (if complet then "Complet · départ dans %d s" else "Départ dans %d s"):format(math.ceil(zone.depart - maintenant))
 			else "Entre dans le cercle"
 	end
 
 	-- qui a la main sur le mode (le client affiche alors le sélecteur)
-	local impose = manoirOccupe()
 	for _, joueur in Players:GetPlayers() do
 		local zone = zoneMenee(joueur)
 		joueur:SetAttribute("ChoixJoueurs", if zone then zone.taille else nil)
-		joueur:SetAttribute("ChoixMode", if not zone then nil elseif impose then Modes.courant().nom else zone.mode)
-		joueur:SetAttribute("ModeImpose", if zone and impose then true else nil)
+		joueur:SetAttribute("ChoixMode", if zone then zone.mode else nil)
 	end
 	task.wait(0.25)
 end
