@@ -2,7 +2,7 @@
 	Rôle    : outil d'atelier (jamais requis par le jeu, hors arbre Rojo) : construit Workspace.Lobby,
 	          la cour devant la façade sud : sol pavé, grilles, lanternes, brume, SpawnLobby et trois
 	          zones d'attente (Zones/Zone1..3, panneau BillboardGui écrit par LobbyZones.server).
-	          Relancer remplace Workspace.Lobby. Désactive l'apparition à la connexion du
+	          Relancer remplace Workspace.Lobby (relancer ensuite ConstruireTableaux). Désactive l'apparition à la connexion du
 	          Workspace.SpawnLocation du hall (il reste le point de retour après une prise).
 	          Usage : coller dans la barre de commande en mode Edit, puis enregistrer la place.
 	Origine : ÉCRIT PAR CLAUDE

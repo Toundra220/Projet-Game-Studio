@@ -46,6 +46,7 @@ end
 
 local contact = trouverOuCreer(ReplicatedStorage, "MonstreContact")
 local reinitialiserTaches = trouverOuCreer(ServerStorage, "ReinitialiserTaches")
+local tempsVictoire = trouverOuCreer(ServerStorage, "TempsVictoire") -- écouté par Classement.server
 
 -- Une prise en cours (de la prise jusqu'à Respawn)
 type Prise = {
@@ -247,6 +248,7 @@ local function gagner(joueur: Player, personnage: Model, racine: BasePart)
 	local debut = joueur:GetAttribute("DebutPartie")
 	local duree = if type(debut) == "number" then workspace:GetServerTimeNow() - debut else 0
 	Evenements.Victoire:FireClient(joueur, duree, Modes.courant().nom)
+	tempsVictoire:Fire(joueur.UserId, Modes.courant().nom, duree)
 	task.delay(Reglages.DUREE_VICTOIRE, function()
 		if estActuel(joueur, prise.numero) and joueur.Character == personnage then
 			teleporterAuSpawn(prise)

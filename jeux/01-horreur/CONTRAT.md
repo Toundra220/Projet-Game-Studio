@@ -17,6 +17,8 @@
 
 - Mode de difficulté : attribut `Mode` de `workspace` (Facile, Normal, Difficile ; absent = Facile), écrit par `LobbyZones.server` au départ d'un groupe quand le manoir est vide. Réglages : `src/shared/Modes.luau`. Attributs du premier joueur d'un cercle : `ChoixJoueurs` (taille du groupe, 1 à 4), `ChoixMode`, `ModeImpose` (partie déjà en cours).
 
+- `ServerStorage.TempsVictoire` (BindableEvent, serveur : userId, mode, secondes) : Vies -> Classement.server, qui tient les OrderedDataStore `Temps_<mode>` (suffixe `_Studio` en Studio) et remplit `Workspace.Lobby.Tableaux`.
+
 **RemoteEvent client -> serveur** : `ReplicatedStorage.CommencerPartie` (aucun argument), envoyé par le lobby, sans effet après la première fois. `ReplicatedStorage.ChoisirMode` (nom du mode) et `ChoisirJoueurs` (1 à 4), acceptés seulement du premier joueur d'un cercle (le mode : manoir vide).
 
 **RemoteEvents serveur -> client** : `ReplicatedStorage.Evenements`, créés par `server/Evenements.luau`. Aucun n'est écouté côté serveur.
