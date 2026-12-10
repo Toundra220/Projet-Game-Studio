@@ -20,6 +20,7 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerStorage = game:GetService("ServerStorage")
 
 local Partage = ReplicatedStorage:WaitForChild("Shared")
 local Reglages = require(Partage:WaitForChild("Reglages"))
@@ -178,6 +179,11 @@ while true do
 		elseif maintenant >= zone.depart then
 			if not manoirOccupe() then
 				workspace:SetAttribute(Modes.ATTRIBUT, zone.mode) -- avant l'arrivée : le monstre le lit en direct
+				-- manoir vide : ce que des joueurs partis avaient nettoyé redevient sale
+				local reinitialiser = ServerStorage:FindFirstChild("ReinitialiserTaches")
+				if reinitialiser and reinitialiser:IsA("BindableEvent") then
+					reinitialiser:Fire()
+				end
 			end
 			for rang, joueur in zone.membres do
 				if joueur.Character then

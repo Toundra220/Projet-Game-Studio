@@ -11,7 +11,7 @@
 - Taches : attributs `Total` et `Restantes` sur `workspace.Taches`.
 - `ReplicatedStorage.MonstreContact` (BindableEvent, serveur) : MonstreIA -> Vies.
 
-- Attributs du joueur `EnJeu` (vrai après le lobby) et `DebutPartie` (`GetServerTimeNow()` du départ), écrits par `Partie.server` ; `Vies.server` remet `DebutPartie` à chaque relance. Tant que `EnJeu` n'est pas vrai : le monstre ignore le joueur, qui ne peut ni ramasser ni nettoyer.
+- Attributs du joueur `EnJeu` (vrai après le lobby) et `DebutPartie` (`GetServerTimeNow()` du départ), écrits par `Partie.server` ; `Vies.server` remet `DebutPartie` à chaque relance ; rejoindre une partie en cours donne le `DebutPartie` de l'équipe. Un groupe qui entre dans un manoir vide le retrouve sale. Tant que `EnJeu` n'est pas vrai : le monstre ignore le joueur, qui ne peut ni ramasser ni nettoyer.
 
 - Attribut du joueur `DansLeManoir` (écrit par `LobbyZones.server`) : vrai après le décompte d'un cercle de la cour. `CommencerPartie` n'est accepté qu'ensuite.
 

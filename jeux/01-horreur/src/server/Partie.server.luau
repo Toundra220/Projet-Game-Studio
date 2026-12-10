@@ -5,6 +5,7 @@
 	            EnJeu (booléen)        : vrai après le lobby (une seule fois par session)
 	            DebutPartie (nombre)   : workspace:GetServerTimeNow() du départ, lu par le chrono (client)
 	                                     et par Vies.server (temps de la victoire)
+	          Rejoindre une partie en cours donne le DebutPartie le plus ancien de l'équipe.
 	          Vies.server remet DebutPartie à l'heure à chaque relance (0 vie ou victoire).
 	          Le client ne choisit pas l'heure : seul le serveur l'écrit, et une seule fois par lobby.
 	Origine : ÉCRIT PAR CLAUDE
@@ -26,8 +27,16 @@ end
 	if joueur:GetAttribute("EnJeu") == true or joueur:GetAttribute("DansLeManoir") ~= true then
 		return -- pas encore sorti de la cour, ou déjà commencé : un client ne peut pas remettre son chrono à zéro
 	end
+	-- partie déjà en cours : il prend le chrono de l'équipe, pas un chrono tout neuf (temps du classement)
+	local debut = workspace:GetServerTimeNow()
+	for _, autre in Players:GetPlayers() do
+		local sien = autre:GetAttribute("DebutPartie")
+		if autre:GetAttribute("EnJeu") == true and type(sien) == "number" then
+			debut = math.min(debut, sien)
+		end
+	end
+	joueur:SetAttribute("DebutPartie", debut)
 	joueur:SetAttribute("EnJeu", true)
-	joueur:SetAttribute("DebutPartie", workspace:GetServerTimeNow())
 end)
 
 -- Valeur de départ avant le lobby (le chrono reste caché tant que EnJeu n'est pas vrai)
