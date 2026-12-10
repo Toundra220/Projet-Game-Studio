@@ -5,7 +5,10 @@
 	          lance un décompte dès qu'il y a un joueur, écrit les panneaux (répliqués à tous), puis
 	          téléporte le groupe dans le hall du manoir et pose l'attribut « DansLeManoir » du Player.
 	          Le client enchaîne alors sur l'écran titre et le tutoriel (Interface/Intro).
-	          Aucun RemoteEvent : un client ne peut que déplacer son personnage.
+	          Mode de difficulté (Shared/Modes) : le premier joueur entré dans un cercle le choisit
+	          (RemoteEvent ChoisirMode, revérifié ici ; attribut « ChoixMode » du Player tant qu'il a la main).
+	          Au départ, il devient l'attribut « Mode » de workspace. Le manoir et le monstre sont communs :
+	          tant que quelqu'un y est, les groupes suivants jouent dans le mode déjà en cours.
 	          Une seule place pour l'instant : TeleportService ne fonctionne pas dans Studio.
 	          shortcut: tous les groupes partagent le même manoir (taches communes) ; passer à des
 	          serveurs réservés (TeleportService) quand le jeu sera publié avec plusieurs groupes.
@@ -17,7 +20,9 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local Reglages = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Reglages"))
+local Partage = ReplicatedStorage:WaitForChild("Shared")
+local Reglages = require(Partage:WaitForChild("Reglages"))
+local Modes = require(Partage:WaitForChild("Modes"))
 
 local MAX = Reglages.LOBBY_MAX_JOUEURS
 local DELAI = Reglages.LOBBY_DELAI
@@ -77,7 +82,7 @@ if not dossierZones then
 	return
 end
 
-type Zone = { anneau: BasePart, joueurs: TextLabel, etat: TextLabel, membres: { Player }, depart: number? }
+type Zone = { anneau: BasePart, joueurs: TextLabel, etat: TextLabel, membres: { Player }, depart: number?, mode: string }
 
 local zones: { Zone } = {}
 for _, modele in dossierZones:GetChildren() do
@@ -89,6 +94,7 @@ for _, modele in dossierZones:GetChildren() do
 			joueurs = cadre:FindFirstChild("Joueurs") :: TextLabel,
 			etat = cadre:FindFirstChild("Etat") :: TextLabel,
 			membres = {},
+			mode = Modes.DEFAUT,
 		})
 	end
 end
@@ -107,6 +113,30 @@ local function dansLeCercle(zone: Zone, joueur: Player): boolean
 	return Vector2.new(ecart.X, ecart.Z).Magnitude <= zone.anneau.Size.Y / 2 and ecart.Y > 0 and ecart.Y < 14
 end
 
+local function manoirOccupe(): boolean
+	for _, joueur in Players:GetPlayers() do
+		if joueur:GetAttribute("DansLeManoir") == true then
+			return true
+		end
+	end
+	return false
+end
+
+local choisir = Instance.new("RemoteEvent")
+choisir.Name = "ChoisirMode"
+choisir.Parent = ReplicatedStorage
+choisir.OnServerEvent:Connect(function(joueur: Player, nom: unknown)
+	if not Modes.existe(nom) or manoirOccupe() then
+		return
+	end
+	for _, zone in zones do
+		if zone.membres[1] == joueur then -- seul le premier entré a la main
+			zone.mode = nom :: string
+			joueur:SetAttribute("ChoixMode", zone.mode)
+		end
+	end
+end)
+
 while true do
 	local maintenant = workspace:GetServerTimeNow()
 	for _, zone in zones do
@@ -120,9 +150,13 @@ while true do
 
 		if #zone.membres == 0 then
 			zone.depart = nil
+			zone.mode = Modes.DEFAUT
 		elseif not zone.depart then
 			zone.depart = maintenant + DELAI
 		elseif maintenant >= zone.depart then
+			if not manoirOccupe() then
+				workspace:SetAttribute(Modes.ATTRIBUT, zone.mode) -- avant l'arrivée : le monstre le lit en direct
+			end
 			for rang, joueur in zone.membres do
 				if joueur.Character then
 					joueur:SetAttribute("DansLeManoir", true)
@@ -133,10 +167,24 @@ while true do
 			zone.depart = nil
 		end
 
-		zone.joueurs.Text = ("%d / %d joueurs"):format(#zone.membres, MAX)
+		local mode = if manoirOccupe() then Modes.courant().nom else zone.mode
+		zone.joueurs.Text = ("%d / %d joueurs – %s"):format(#zone.membres, MAX, mode)
 		zone.etat.Text = if zone.depart
 			then ("Départ dans %d s"):format(math.ceil(zone.depart - maintenant))
 			else "Entre dans le cercle"
+	end
+
+	-- qui a la main sur le mode (le client affiche alors le sélecteur)
+	local chefs: { [Player]: string } = {}
+	if not manoirOccupe() then
+		for _, zone in zones do
+			if zone.membres[1] then
+				chefs[zone.membres[1]] = zone.mode
+			end
+		end
+	end
+	for _, joueur in Players:GetPlayers() do
+		joueur:SetAttribute("ChoixMode", chefs[joueur])
 	end
 	task.wait(0.25)
 end
