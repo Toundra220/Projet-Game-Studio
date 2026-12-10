@@ -21,6 +21,8 @@
 	          attaque   : il a attrapé un joueur : courte attaque, puis il le lâche et s'éloigne
 	          Sens : Monstre/Perception. Chemin : Monstre/Deplacement. Chiffres : Monstre/Reglages
 	          (modifiables par attributs sur Workspace.MonstreRodin, ex. DELAI_DEPART, DEBUG).
+	          Modes (Shared/Modes) : en Normal et Difficile, un bruit de tâche hors de sa portée est un « appel »
+	          (il écoute tempsReaction puis y va en marchant) ; en Difficile il patrouille autour d'un joueur.
 	          Émet MonstreContact (BindableEvent, ReplicatedStorage) au contact : Vies.server retire une vie.
 	          Écoute MonstreBruit (BindableEvent, ServerStorage) : MonstreBruit:Fire(position, portee, joueur?, stade?).
 	          Server/Bruit en émet pour les pas et les actions (avec le stade) ; tout nettoyage en émet un
@@ -49,6 +51,9 @@ local Partage = ReplicatedStorage:WaitForChild("Shared")
 local ATTRIBUT_AVERTISSEMENT = require(Partage:WaitForChild("Taches"):WaitForChild("ReglagesTaches")).ATTRIBUT_AVERTISSEMENT
 -- nombre de stades de bruit : le même que celui calculé par Server/Bruit et affiché par Client/Bruit
 local STADE_MAX = require(Partage:WaitForChild("Bruit"):WaitForChild("ReglagesBruit")).STADE_MAX
+
+-- mode de difficulté du manoir (Facile ne change rien au monstre)
+local Modes = require(Partage:WaitForChild("Modes"))
 
 -- RemoteEvents serveur -> client (MonstreVuJoueur : le client joue le cri et la secousse de détection)
 local Evenements = require(script.Parent:WaitForChild("Evenements"))
@@ -192,7 +197,8 @@ evenementBruit.Event:Connect(function(position, portee, source, stade)
 	if not bruit or (bruit.source and bruit.source:GetAttribute("EnJeu") ~= true) then
 		return -- invalide, ou fait par un joueur encore dans la cour ou le tutoriel
 	end
-	local entendu = perception.entendre(bruit.position, bruit.portee, bruit.source, bruit.stade)
+	local rayonAppel = if bruit.nettoyage then Modes.courant().rayonEcouteTache else 0
+	local entendu = perception.entendre(bruit.position, bruit.portee, bruit.source, bruit.stade, rayonAppel)
 	if R.DEBUG then
 		print(("[Monstre] %.2f  bruit stade %d (portée %.0f) : %s"):format(
 			os.clock(), bruit.stade, bruit.portee, entendu and "entendu" or "trop loin"))
@@ -296,8 +302,8 @@ local butPatrouille, cheminPret = nil, false
 local visites = {}            -- derniers points de patrouille visités
 local loinDe = nil            -- après une prise : patrouiller loin de cette position
 -- stade : stade du bruit suivi (0 pour une silhouette entrevue) ; instant : dernière fois qu'il l'a entendu
-local enquete = { estime = nil, brut = nil, essaiBrut = false, stade = 0, instant = -math.huge }
-local ecoute = { estime = nil, brut = nil, source = nil, duree = 0, stade = 0 } -- bruit entendu, avant d'aller voir
+local enquete = { estime = nil, brut = nil, essaiBrut = false, stade = 0, instant = -math.huge, appel = false }
+local ecoute = { estime = nil, brut = nil, source = nil, duree = 0, stade = 0, appel = false } -- bruit entendu, avant d'aller voir
 local dernierBruitSuivi = { brut = nil, instant = -math.huge } -- dernier endroit où il est allé voir (bruit ou silhouette)
 local finSoupcon = -math.huge
 local perduDepuis = nil       -- poursuite : moment où il a perdu le joueur de vue
@@ -305,6 +311,11 @@ local piste = nil             -- poursuite : meilleure idée de là où est le j
 local dernierCalcul = 0
 local recherche = { buts = {}, index = 0, phase = "regard", debutPhase = 0, lacetBase = 0 }
 local attaque = { position = nil }
+
+-- Seul endroit où la vitesse est écrite : le mode la multiplie
+local function avancerA(vitesse)
+	humanoid.WalkSpeed = vitesse * Modes.courant().vitesse
+end
 
 -- Seul endroit où l'état change : sortie commune, puis entrée du nouvel état.
 -- Les entrées ne rappellent jamais changerEtat (pas de ré-entrée).
@@ -331,7 +342,7 @@ local function changerEtat(nouveau)
 	end
 
 	local def = ETATS[nouveau]
-	humanoid.WalkSpeed = def.vitesse
+	avancerA(def.vitesse)
 	definirAttribut("Allure", def.allure)
 	definirAttribut("Etat", def.publie or nouveau)
 
@@ -363,11 +374,13 @@ end
 
 -- Va voir un endroit (bruit ou silhouette entrevue). source : le joueur dont le bruit l'attire (ou nil).
 -- stade : stade du bruit (nil ou 0 pour une silhouette).
-local function commencerEnquete(estime, brut, source, stade)
+local function commencerEnquete(estime, brut, source, stade, appel)
 	changerEtat("enquete")
+	enquete.appel = appel == true
 	enquete.estime, enquete.brut, enquete.essaiBrut = estime, brut, false
 	enquete.stade, enquete.instant = stade or 0, os.clock()
-	humanoid.WalkSpeed = vitesseEnquete(stade)
+	-- un appel (bruit de tâche hors de sa portée) : il y va en marchant
+	avancerA(if appel then Modes.courant().vitesseAppel else vitesseEnquete(stade))
 	dernierBruitSuivi.brut, dernierBruitSuivi.instant = brut, os.clock()
 	cheminPret = false
 	prevenir(source)
@@ -379,17 +392,23 @@ end
 local function commencerEcoute(bruit)
 	changerEtat("ecoute")
 	ecoute.estime, ecoute.brut, ecoute.source, ecoute.stade = bruit.estime, bruit.brut, bruit.source, bruit.stade
-	ecoute.duree = reaction.dureeEcoute(bruit.stade, bruit.intensite)
+	ecoute.appel = bruit.appel
+	ecoute.duree = if bruit.appel then Modes.courant().tempsReaction else reaction.dureeEcoute(bruit.stade, bruit.intensite)
 	prevenir(bruit.source)
 end
 
 -- Pendant l'écoute : un bruit au moins aussi fort remplace le précédent (le plus récent est le mieux
 -- situé). S'il est plus fort, l'attente raccourcit (sans jamais s'allonger).
 local function reecouter(bruit, dansEtat)
-	if bruit.stade < ecoute.stade then
+	if bruit.appel and not ecoute.appel then
+		return -- un appel lointain ne détourne pas d'un bruit proche
+	end
+	local procheApresAppel = ecoute.appel and not bruit.appel -- un bruit proche passe avant, même plus faible
+	if bruit.stade < ecoute.stade and not procheApresAppel then
 		return -- plus faible : il reste tourné vers le gros bruit
 	end
-	if bruit.stade > ecoute.stade then
+	if bruit.stade > ecoute.stade or procheApresAppel then
+		ecoute.appel = bruit.appel
 		ecoute.duree = math.min(ecoute.duree, dansEtat + reaction.dureeEcoute(bruit.stade, bruit.intensite))
 	end
 	ecoute.estime, ecoute.brut, ecoute.source, ecoute.stade = bruit.estime, bruit.brut, bruit.source, bruit.stade
@@ -405,16 +424,18 @@ local function reorienterEnquete(bruit, maintenant)
 	if memeEndroit then
 		enquete.instant = maintenant
 		if bruit.stade > enquete.stade then
-			enquete.stade = bruit.stade
-			humanoid.WalkSpeed = vitesseEnquete(bruit.stade)
+			enquete.stade, enquete.appel = bruit.stade, false
+			avancerA(vitesseEnquete(bruit.stade))
 		end
 		return false
 	end
 	local suitEncore = enquete.stade > 0 and maintenant - enquete.instant < R.DUREE_VIE_BRUIT
-	if suitEncore and bruit.stade < enquete.stade then
+	-- un appel lointain ne détourne ni d'un bruit encore frais ni d'une silhouette entrevue (stade 0) ;
+	-- un bruit proche détourne toujours d'un appel
+	if (bruit.appel and (suitEncore or enquete.stade == 0)) or (suitEncore and bruit.stade < enquete.stade and not enquete.appel) then
 		return false
 	end
-	commencerEnquete(bruit.estime, bruit.brut, bruit.source, bruit.stade)
+	commencerEnquete(bruit.estime, bruit.brut, bruit.source, bruit.stade, bruit.appel)
 	return true
 end
 
@@ -443,14 +464,44 @@ local function commencerRecherche(centre, directionFuite)
 	deplacement.arreter()
 end
 
+-- Mode avec rôde : les points à moins de rayonRode d'un joueur en jeu tiré au hasard (nil sinon)
+local function pointsAutourDunJoueur()
+	local rayon = Modes.courant().rayonRode
+	if rayon <= 0 then
+		return nil
+	end
+	local racines = {}
+	for _, joueur in Players:GetPlayers() do
+		local r = racineDe(joueur)
+		if r and not perception.estIgnore(joueur, os.clock()) then
+			table.insert(racines, r)
+		end
+	end
+	if #racines == 0 then
+		return nil
+	end
+	local centre = terrain.auSol(racines[math.random(#racines)].Position)
+	local proches = {}
+	for _, p in POINTS do
+		local e = p - centre
+		if Vector3.new(e.X, e.Y * R.FACTEUR_ETAGE, e.Z).Magnitude <= rayon then
+			table.insert(proches, p)
+		end
+	end
+	return if #proches >= 2 then proches else nil
+end
+
 -- Choisit un point de patrouille : pas un des derniers visités, et loin du joueur
 -- qu'il vient d'attraper s'il y en a un
 local function choisirPointPatrouille()
 	if #POINTS == 1 then
 		return POINTS[1]
 	end
+	-- juste après une prise (loinDe), il s'éloigne d'abord : pas de rôde
+	local autour = not loinDe and pointsAutourDunJoueur()
+	local choix = autour or POINTS
 	local candidats = {}
-	for _, p in POINTS do
+	for _, p in choix do
 		local recent = table.find(visites, p) ~= nil
 		local tropPres = loinDe and (p - loinDe).Magnitude < R.DISTANCE_FUITE_MIN
 		if not recent and not tropPres then
@@ -458,7 +509,7 @@ local function choisirPointPatrouille()
 		end
 	end
 	if #candidats == 0 then
-		for _, p in POINTS do
+		for _, p in choix do
 			if p ~= visites[#visites] then
 				table.insert(candidats, p)
 			end
@@ -497,7 +548,7 @@ local function vitessePatrouille(): number
 end
 
 function MAJ.patrouille()
-	humanoid.WalkSpeed = vitessePatrouille()
+	avancerA(vitessePatrouille())
 	if not butPatrouille then
 		butPatrouille = choisirPointPatrouille()
 		cheminPret = false
@@ -540,7 +591,7 @@ function MAJ.ecoute(_maintenant, dansEtat)
 	deplacement.faireFace(ecoute.brut, 0.3)
 	regard = ecoute.brut + Vector3.new(0, 3, 0)
 	if dansEtat >= ecoute.duree then
-		commencerEnquete(ecoute.estime, ecoute.brut, ecoute.source, ecoute.stade)
+		commencerEnquete(ecoute.estime, ecoute.brut, ecoute.source, ecoute.stade, ecoute.appel)
 	end
 end
 
@@ -619,7 +670,7 @@ function MAJ.poursuite(maintenant, dansEtat)
 	end
 	-- le joueur fait du bruit en fuyant : il suit le bruit (et prolonge la traque)
 	local bruit = perception.prendreBruit()
-	if bruit then
+	if bruit and not bruit.appel then -- une tâche à l'autre bout du manoir n'interrompt pas la traque
 		perduDepuis = maintenant
 		piste = bruit.estime
 		if not deplacement.calculer(bruit.estime) and not deplacement.calculer(bruit.brut) then

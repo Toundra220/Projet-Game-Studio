@@ -32,6 +32,7 @@ export type Bruit = {
 	portee: number,
 	source: Player?,
 	stade: number,
+	nettoyage: boolean, -- vrai pour le bruit d'une tâche (outil), faux pour les bruits du corps
 }
 
 export type ReactionBruit = {
@@ -86,6 +87,7 @@ function ReactionBruit.nouveau(R: any, stadeMax: number): ReactionBruit
 
 		local niveau: number
 		local distance: number
+		local nettoyage = false
 		if type(stade) == "number" and stade == math.floor(stade) and stade >= 1 and stade <= stadeMax then
 			niveau = stade
 			distance = profils[niveau].portee
@@ -95,6 +97,7 @@ function ReactionBruit.nouveau(R: any, stadeMax: number): ReactionBruit
 				return nil
 			end
 			niveau = stadeMax
+			nettoyage = true
 			distance = math.max((portee :: number) * R.MULTIPLICATEUR_NETTOYAGE, profils[stadeMax].portee)
 		end
 		return {
@@ -102,6 +105,7 @@ function ReactionBruit.nouveau(R: any, stadeMax: number): ReactionBruit
 			portee = math.clamp(distance, 0, R.PORTEE_BRUIT_MAX),
 			source = joueur,
 			stade = niveau,
+			nettoyage = nettoyage,
 		}
 	end
 

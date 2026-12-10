@@ -42,7 +42,7 @@ function Perception.nouveau(ctx)
 		dernierePosition = nil,      -- là où il l'a vu en dernier (au sol)
 		derniereVitesse = Vector3.zero,
 		finPoursuite = -math.huge,   -- moment où il a perdu le joueur
-		bruit = nil,                 -- { brut, estime, intensite, instant, source, stade } : dernier bruit pas encore traité (source : Player ou nil)
+		bruit = nil,                 -- { brut, estime, intensite, instant, source, stade, appel } : dernier bruit pas encore traité (source : Player ou nil)
 		soupcon = 0,                 -- vigilance la plus haute parmi les joueurs pas encore repérés (0..1)
 		indice = nil,                -- endroit (au sol) où il a entrevu quelqu'un
 		indiceVu = false,            -- il entrevoit quelqu'un en ce moment
@@ -109,18 +109,26 @@ function Perception.nouveau(ctx)
 	-- « stade » : 1 (marche) ... STADE_MAX (nettoyage), déjà validé par ReactionBruit.normaliser.
 	-- Le bruit est ramené au sol, comme le monstre : une tache au mur est en hauteur, mais c'est au
 	-- pied du mur qu'il va, et sa hauteur ne compte pas comme un étage de plus dans la distance.
-	function self.entendre(position: Vector3, portee: number, source: Player?, stade: number): boolean
+	-- « rayonAppel » : au-delà de « portee » mais en deçà de ce rayon, le bruit est entendu comme un « appel »
+	-- (modes Normal et Difficile, bruits de nettoyage). Un appel ne remplace jamais un bruit proche en attente.
+	function self.entendre(position: Vector3, portee: number, source: Player?, stade: number, rayonAppel: number?): boolean
 		local sol = terrain.auSol(position)
 		local ecart = sol - terrain.auSol(racine.Position)
 		local distance = Vector3.new(ecart.X, ecart.Y * R.FACTEUR_ETAGE, ecart.Z).Magnitude
-		if portee <= 0 or distance > portee then
+		local appel = distance > portee
+		if portee <= 0 or (appel and distance > (rayonAppel or 0)) then
 			return false
 		end
-		local intensite = 1 - distance / portee
+		local intensite = math.max(0, 1 - distance / portee)
 		local enAttente = memoire.bruit
-		if enAttente and os.clock() - enAttente.instant < 1
-			and reaction.plusFort(enAttente.stade, enAttente.intensite, stade, intensite) then
-			return false -- un bruit plus attirant attend déjà d'être traité
+		if enAttente and os.clock() - enAttente.instant < 1 then
+			if appel ~= enAttente.appel then
+				if appel then
+					return false
+				end
+			elseif reaction.plusFort(enAttente.stade, enAttente.intensite, stade, intensite) then
+				return false -- un bruit plus attirant attend déjà d'être traité
+			end
 		end
 		-- de loin, il situe mal le bruit
 		local erreur = math.min(R.IMPRECISION_MAX, distance * R.IMPRECISION_OUIE) * aleatoire:NextNumber()
@@ -132,6 +140,7 @@ function Perception.nouveau(ctx)
 			instant = os.clock(),
 			source = source,
 			stade = stade,
+			appel = appel,
 		}
 		return true
 	end
