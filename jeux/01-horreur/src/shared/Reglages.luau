@@ -65,6 +65,8 @@ return table.freeze({
 	PAS_DISTANCE_MIN = 12,           -- en dessous, le pas est à plein volume (studs)
 	PAS_DISTANCE_MAX = 140,          -- au delà, on ne l'entend plus : audible de loin dans le couloir
 	PAS_VARIATION_PITCH = 0.08,      -- pitch tiré au hasard dans 1 ± 0,08
+	CRI_DISTANCE_MIN = 20,           -- cris entendus pour un AUTRE joueur, en 3D depuis le monstre :
+	CRI_DISTANCE_MAX = 250,          -- plein volume sous le min, silence au delà du max (manoir : ~300 studs)
 
 	-- Messages de mort (écran noir). Le premier est utilisé ; à valider par Romain.
 	MESSAGES_MORT = table.freeze({

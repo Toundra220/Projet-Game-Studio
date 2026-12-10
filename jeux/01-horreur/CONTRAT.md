@@ -26,6 +26,7 @@
 |---|---|---|---|
 | MonstreVuJoueur | le joueur vu | aucun | une fois au début d'une poursuite (entrée en `alerte`) |
 | JoueurAttrape | le joueur pris | viesRestantes | au contact, s'il n'est pas invulnérable |
+| CriLointain | tous les autres joueurs | clé du son (CRI_DETECTION ou CRI_ATTRAPAGE) | quand le monstre repère ou attrape quelqu'un d'autre |
 | Respawn | ce joueur | aucun | fin de l'écran noir : il a été téléporté et reprend la main |
 | PartieTerminee | ce joueur | aucun | après le screamer quand il n'a plus de vie |
 | Victoire | chaque joueur `EnJeu` (victoire d'équipe) | durée de la partie (s), nom du mode | toutes les taches propres, clé ramassée et joueur devant `PorteEntree` ; relance après DUREE_VICTOIRE (`Respawn`) |

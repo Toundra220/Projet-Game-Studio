@@ -187,6 +187,11 @@ local function surContact(joueur: unknown)
 	prises[j] = prise
 
 	Evenements.JoueurAttrape:FireClient(j, restantes)
+	for _, autre in Players:GetPlayers() do
+		if autre ~= j then
+			Evenements.CriLointain:FireClient(autre, "CRI_ATTRAPAGE")
+		end
+	end
 	figer(prise)
 
 	-- Chaque étape vérifie que la prise est toujours la bonne (même numéro, même personnage)

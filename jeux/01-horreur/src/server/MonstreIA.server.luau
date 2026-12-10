@@ -349,6 +349,11 @@ local function changerEtat(nouveau)
 	-- une seule fois par poursuite : la reprise directe en « poursuite » ne passe pas par « alerte »
 	if nouveau == "alerte" and memoire.cible then
 		Evenements.MonstreVuJoueur:FireClient(memoire.cible)
+		for _, autre in game:GetService("Players"):GetPlayers() do
+			if autre ~= memoire.cible then
+				Evenements.CriLointain:FireClient(autre, "CRI_DETECTION")
+			end
+		end
 	end
 
 	if nouveau == "attente" or nouveau == "alerte" or nouveau == "soupcon" or nouveau == "ecoute" or nouveau == "attaque" then
