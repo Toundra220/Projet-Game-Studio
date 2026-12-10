@@ -5,9 +5,10 @@
 	          lance un décompte dès qu'il y a un joueur, écrit les panneaux (répliqués à tous), puis
 	          téléporte le groupe dans le hall du manoir et pose l'attribut « DansLeManoir » du Player.
 	          Le client enchaîne alors sur l'écran titre et le tutoriel (Interface/Intro).
-	          Mode de difficulté (Shared/Modes) : le premier joueur entré dans un cercle le choisit
-	          (RemoteEvent ChoisirMode, revérifié ici ; attribut « ChoixMode » du Player tant qu'il a la main).
-	          Au départ, il devient l'attribut « Mode » de workspace. Le manoir et le monstre sont communs :
+	          Le premier joueur entré dans un cercle choisit la taille du groupe (1 à 4, au-delà on ne rentre
+	          pas) et le mode de difficulté (Shared/Modes) : RemoteEvents ChoisirJoueurs et ChoisirMode,
+	          revérifiés ici ; attributs « ChoixJoueurs », « ChoixMode », « ModeImpose » du Player.
+	          Au départ, le mode devient l'attribut « Mode » de workspace. Le manoir et le monstre sont communs :
 	          tant que quelqu'un y est, les groupes suivants jouent dans le mode déjà en cours.
 	          Une seule place pour l'instant : TeleportService ne fonctionne pas dans Studio.
 	          shortcut: tous les groupes partagent le même manoir (taches communes) ; passer à des
@@ -82,7 +83,7 @@ if not dossierZones then
 	return
 end
 
-type Zone = { anneau: BasePart, joueurs: TextLabel, etat: TextLabel, membres: { Player }, depart: number?, mode: string }
+type Zone = { anneau: BasePart, joueurs: TextLabel, etat: TextLabel, membres: { Player }, depart: number?, mode: string, taille: number }
 
 local zones: { Zone } = {}
 for _, modele in dossierZones:GetChildren() do
@@ -95,6 +96,7 @@ for _, modele in dossierZones:GetChildren() do
 			etat = cadre:FindFirstChild("Etat") :: TextLabel,
 			membres = {},
 			mode = Modes.DEFAUT,
+			taille = MAX,
 		})
 	end
 end
@@ -122,18 +124,37 @@ local function manoirOccupe(): boolean
 	return false
 end
 
-local choisir = Instance.new("RemoteEvent")
-choisir.Name = "ChoisirMode"
-choisir.Parent = ReplicatedStorage
-choisir.OnServerEvent:Connect(function(joueur: Player, nom: unknown)
-	if not Modes.existe(nom) or manoirOccupe() then
-		return
-	end
+local function evenement(nom: string): RemoteEvent
+	local e = Instance.new("RemoteEvent")
+	e.Name = nom
+	e.Parent = ReplicatedStorage
+	return e
+end
+
+-- Le cercle dont ce joueur est le premier entré (seul lui a la main), ou nil
+local function zoneMenee(joueur: Player): Zone?
 	for _, zone in zones do
-		if zone.membres[1] == joueur then -- seul le premier entré a la main
-			zone.mode = nom :: string
-			joueur:SetAttribute("ChoixMode", zone.mode)
+		if zone.membres[1] == joueur then
+			return zone
 		end
+	end
+	return nil
+end
+
+evenement("ChoisirMode").OnServerEvent:Connect(function(joueur: Player, nom: unknown)
+	local zone = zoneMenee(joueur)
+	if zone and Modes.existe(nom) and not manoirOccupe() then
+		zone.mode = nom :: string
+		joueur:SetAttribute("ChoixMode", zone.mode)
+	end
+end)
+
+evenement("ChoisirJoueurs").OnServerEvent:Connect(function(joueur: Player, n: unknown)
+	local zone = zoneMenee(joueur)
+	-- NaN, décimales, hors bornes : refusés (math.floor(NaN) ~= NaN)
+	if zone and type(n) == "number" and n == math.floor(n) and n >= 1 and n <= MAX then
+		zone.taille = n
+		joueur:SetAttribute("ChoixJoueurs", n)
 	end
 end)
 
@@ -146,11 +167,12 @@ while true do
 				table.insert(presents, joueur)
 			end
 		end
-		zone.membres = composer(zone.membres, presents, MAX)
+		zone.membres = composer(zone.membres, presents, zone.taille)
 
 		if #zone.membres == 0 then
 			zone.depart = nil
 			zone.mode = Modes.DEFAUT
+			zone.taille = MAX
 		elseif not zone.depart then
 			zone.depart = maintenant + DELAI
 		elseif maintenant >= zone.depart then
@@ -165,26 +187,23 @@ while true do
 			end
 			zone.membres = {}
 			zone.depart = nil
+			zone.mode, zone.taille = Modes.DEFAUT, MAX -- le suivant choisit à son tour
 		end
 
 		local mode = if manoirOccupe() then Modes.courant().nom else zone.mode
-		zone.joueurs.Text = ("%d / %d joueurs – %s"):format(#zone.membres, MAX, mode)
+		zone.joueurs.Text = ("%d / %d joueurs – %s"):format(#zone.membres, zone.taille, mode)
 		zone.etat.Text = if zone.depart
 			then ("Départ dans %d s"):format(math.ceil(zone.depart - maintenant))
 			else "Entre dans le cercle"
 	end
 
 	-- qui a la main sur le mode (le client affiche alors le sélecteur)
-	local chefs: { [Player]: string } = {}
-	if not manoirOccupe() then
-		for _, zone in zones do
-			if zone.membres[1] then
-				chefs[zone.membres[1]] = zone.mode
-			end
-		end
-	end
+	local impose = manoirOccupe()
 	for _, joueur in Players:GetPlayers() do
-		joueur:SetAttribute("ChoixMode", chefs[joueur])
+		local zone = zoneMenee(joueur)
+		joueur:SetAttribute("ChoixJoueurs", if zone then zone.taille else nil)
+		joueur:SetAttribute("ChoixMode", if not zone then nil elseif impose then Modes.courant().nom else zone.mode)
+		joueur:SetAttribute("ModeImpose", if zone and impose then true else nil)
 	end
 	task.wait(0.25)
 end

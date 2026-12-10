@@ -15,9 +15,9 @@
 
 - Attribut du joueur `DansLeManoir` (écrit par `LobbyZones.server`) : vrai après le décompte d'un cercle de la cour. `CommencerPartie` n'est accepté qu'ensuite.
 
-- Mode de difficulté : attribut `Mode` de `workspace` (Facile, Normal, Difficile ; absent = Facile), écrit par `LobbyZones.server` au départ d'un groupe quand le manoir est vide. Réglages : `src/shared/Modes.luau`. Attribut du joueur `ChoixMode` : posé tant qu'il peut choisir le mode de son cercle.
+- Mode de difficulté : attribut `Mode` de `workspace` (Facile, Normal, Difficile ; absent = Facile), écrit par `LobbyZones.server` au départ d'un groupe quand le manoir est vide. Réglages : `src/shared/Modes.luau`. Attributs du premier joueur d'un cercle : `ChoixJoueurs` (taille du groupe, 1 à 4), `ChoixMode`, `ModeImpose` (partie déjà en cours).
 
-**RemoteEvent client -> serveur** : `ReplicatedStorage.CommencerPartie` (aucun argument), envoyé par le lobby, sans effet après la première fois. `ReplicatedStorage.ChoisirMode` (nom du mode), accepté seulement du premier joueur d'un cercle, manoir vide.
+**RemoteEvent client -> serveur** : `ReplicatedStorage.CommencerPartie` (aucun argument), envoyé par le lobby, sans effet après la première fois. `ReplicatedStorage.ChoisirMode` (nom du mode) et `ChoisirJoueurs` (1 à 4), acceptés seulement du premier joueur d'un cercle (le mode : manoir vide).
 
 **RemoteEvents serveur -> client** : `ReplicatedStorage.Evenements`, créés par `server/Evenements.luau`. Aucun n'est écouté côté serveur.
 | Nom | Envoyé à | Arguments | Quand |
