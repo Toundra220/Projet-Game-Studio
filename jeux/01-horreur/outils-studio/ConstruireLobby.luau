@@ -147,7 +147,7 @@ for i, x in { CENTRE_X - 24, CENTRE_X, CENTRE_X + 24 } do
 	support.CanQuery = false
 	local panneau = Instance.new("BillboardGui")
 	panneau.Name = "Panneau"
-	panneau.Size = UDim2.fromScale(9, 3.6) -- en studs : rapetisse avec la distance
+	panneau.Size = UDim2.fromScale(9, 4.8) -- en studs : rapetisse avec la distance
 	panneau.MaxDistance = 130
 	panneau.LightInfluence = 0
 	panneau.Parent = support
@@ -176,8 +176,9 @@ for i, x in { CENTRE_X - 24, CENTRE_X, CENTRE_X + 24 } do
 		t.Text = texte
 		t.Parent = cadre
 	end
-	ligne("Joueurs", 0.06, 0.52, Color3.fromRGB(236, 224, 198), "0 / 4 joueurs")
-	ligne("Etat", 0.6, 0.32, OR_TERNI, "Entre dans le cercle")
+	ligne("Chef", 0.04, 0.26, OR_TERNI, "")
+	ligne("Joueurs", 0.31, 0.39, Color3.fromRGB(236, 224, 198), "0 / 4 joueurs")
+	ligne("Etat", 0.72, 0.24, OR_TERNI, "Entre dans le cercle")
 	zone.Parent = zones
 end
 

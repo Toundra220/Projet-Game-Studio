@@ -235,7 +235,7 @@ end
 
 -- Victoire : tout est propre, un joueur a la clé et atteint la porte d'entrée : toute l'équipe en jeu gagne.
 -- Le serveur seul décide et chronomètre.
-local function gagner(joueur: Player, personnage: Model, racine: BasePart)
+local function gagner(joueur: Player, personnage: Model, racine: BasePart): number
 	joueur:SetAttribute("Invulnerable", true)
 	local enCours = prises[joueur] -- équipier attrapé à ce moment : sa racine est déjà ancrée par la prise
 	local ancrage = racine.Anchored
@@ -248,24 +248,32 @@ local function gagner(joueur: Player, personnage: Model, racine: BasePart)
 	local debut = joueur:GetAttribute("DebutPartie")
 	local duree = if type(debut) == "number" then workspace:GetServerTimeNow() - debut else 0
 	Evenements.Victoire:FireClient(joueur, duree, Modes.courant().nom)
-	tempsVictoire:Fire(joueur.UserId, Modes.courant().nom, duree)
 	task.delay(Reglages.DUREE_VICTOIRE, function()
 		if estActuel(joueur, prise.numero) and joueur.Character == personnage then
 			teleporterAuSpawn(prise)
 			terminer(joueur, prise, true, true) -- 3 vies, taches remises à zéro, chrono relancé
 		end
 	end)
+	return duree
 end
 
+-- Au classement, un groupe est représenté par le créateur de son cercle (attribut ChefGroupe, LobbyZones)
 local function gagnerEnEquipe()
+	local temps: { [number]: number } = {}
 	for _, joueur in Players:GetPlayers() do
 		local personnage = joueur.Character
 		local humanoid = personnage and personnage:FindFirstChildOfClass("Humanoid")
 		local racine = personnage and personnage:FindFirstChild("HumanoidRootPart")
 		if joueur:GetAttribute("EnJeu") == true and personnage and humanoid and humanoid.Health > 0
 			and racine and racine:IsA("BasePart") then
-			gagner(joueur, personnage, racine)
+			local duree = gagner(joueur, personnage, racine)
+			local chef = joueur:GetAttribute("ChefGroupe")
+			local id = if type(chef) == "number" then chef else joueur.UserId
+			temps[id] = math.max(temps[id] or 0, duree)
 		end
+	end
+	for id, duree in temps do
+		tempsVictoire:Fire(id, Modes.courant().nom, duree)
 	end
 end
 

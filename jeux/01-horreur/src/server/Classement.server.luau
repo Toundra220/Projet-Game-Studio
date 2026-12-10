@@ -5,6 +5,7 @@
 	          outils-studio/ConstruireTableaux) : rang, nom, photo, temps.
 	          Écrit à la victoire : BindableEvent serveur ServerStorage.TempsVictoire (userId, mode,
 	          secondes), tiré par Vies.server. Aucun RemoteEvent : un client ne peut pas envoyer de temps.
+	          Une partie en groupe est inscrite au nom du créateur du cercle (Vies.server).
 	          Un joueur n'a qu'une ligne par mode (son meilleur temps). Clé = UserId, valeur en millisecondes.
 	          Chaque serveur relit les tableaux toutes les PERIODE secondes.
 	          En Studio, les données vont dans des magasins séparés (suffixe _Studio) ; sans « Studio

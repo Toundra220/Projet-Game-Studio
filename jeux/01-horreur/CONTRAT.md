@@ -15,7 +15,7 @@
 
 - Attribut du joueur `DansLeManoir` (écrit par `LobbyZones.server`) : vrai après le décompte d'un cercle de la cour. `CommencerPartie` n'est accepté qu'ensuite.
 
-- Mode de difficulté : attribut `Mode` de `workspace` (Facile, Normal, Difficile ; absent = Facile), écrit par `LobbyZones.server` au départ d'un groupe quand le manoir est vide. Réglages : `src/shared/Modes.luau`. Attributs du premier joueur d'un cercle : `ChoixJoueurs` (taille du groupe, 1 à 4), `ChoixMode`, `ModeImpose` (partie déjà en cours).
+- Mode de difficulté : attribut `Mode` de `workspace` (Facile, Normal, Difficile ; absent = Facile), écrit par `LobbyZones.server` au départ d'un groupe quand le manoir est vide. Réglages : `src/shared/Modes.luau`. Attributs du premier joueur d'un cercle : `ChoixJoueurs` (taille du groupe, 1 à 4), `ChoixMode`, `ModeImpose` (partie déjà en cours). Au départ chaque membre reçoit `ChefGroupe` (UserId du créateur) : au classement, un groupe est inscrit une fois, au nom du créateur.
 
 - `ServerStorage.TempsVictoire` (BindableEvent, serveur : userId, mode, secondes) : Vies -> Classement.server, qui tient les OrderedDataStore `Temps_<mode>` (suffixe `_Studio` en Studio) et remplit `Workspace.Lobby.Tableaux`.
 
