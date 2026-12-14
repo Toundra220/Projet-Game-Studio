@@ -5,9 +5,11 @@
 	          attribut « Cle » du Player, écrit seulement ici, lu par Vies.server (victoire) et le HUD.
 	          Dès qu'une tache redevient sale (fin de partie), la clé et l'attribut sont retirés.
 	          Modèle : ServerStorage.CleModele (dans la place).
+	          À l'apparition : CleApparue (position) aux joueurs en jeu et workspace.CinematiqueFin
+	          (fin de la cinématique, GetServerTimeNow) qui fige le monstre.
 Origine : ÉCRIT PAR CLAUDE
 Auteur  : Romain Lesur
-Date    : 2026-12-08
+Date    : 2026-12-08 (modifié : 2026-12-14, cinématique d'apparition)
 ]]
 
 local CollectionService = game:GetService("CollectionService")
@@ -16,6 +18,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
 
 local Reglages = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Reglages"))
+local Evenements = require(script.Parent:WaitForChild("Evenements"))
 
 local taches = workspace:WaitForChild("Taches")
 local points = workspace:WaitForChild("PointsPatrouille") -- points au sol, déjà vérifiés comme accessibles
@@ -55,9 +58,18 @@ local function creer()
 	copie.Name = "CleDuManoir"
 	copie.ModelStreamingMode = Enum.ModelStreamingMode.Atomic -- arrive entière chez le client
 	CollectionService:AddTag(copie, "CleManoir") -- effets dorés : Client/EffetCle
+	-- Cinématique (client/EffetCle) : le monstre est figé jusqu'à CinematiqueFin (lu par MonstreIA),
+	-- donc personne ne peut être attrapé pendant que la caméra est sur la clé. Posé AVANT la clé :
+	-- le client qui la reçoit sait qu'elle doit rester cachée jusqu'au flash.
+	workspace:SetAttribute("CinematiqueFin", workspace:GetServerTimeNow() + Reglages.DUREE_CINEMATIQUE_CLE)
 	copie.Parent = workspace
 	cle = copie
 	print("[Cle] apparue : " .. point.Name)
+	for _, joueur in Players:GetPlayers() do
+		if joueur:GetAttribute("EnJeu") == true then
+			Evenements.CleApparue:FireClient(joueur, copie:GetPivot().Position)
+		end
+	end
 end
 
 while true do

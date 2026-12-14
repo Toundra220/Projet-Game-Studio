@@ -289,6 +289,7 @@ local function surveillerSortie()
 		return
 	end
 	local cadre, taille = porte:GetBoundingBox()
+	workspace:SetAttribute("PositionPorte", cadre.Position) -- lu par la flèche du client (EffetCle), même hors streaming
 	while true do
 		task.wait(0.25)
 		local taches = workspace:FindFirstChild("Taches")

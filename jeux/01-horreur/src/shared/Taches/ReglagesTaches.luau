@@ -63,6 +63,12 @@ return table.freeze({
 	MESSAGE_AVERTISSEMENT = "Ton bruit a été entendu : il approche !",
 	DUREE_MESSAGE = 4, -- secondes d'affichage du message
 
+	-- Visibilité dans le manoir sombre (client/Taches/VisibiliteTaches) : halo et contour par type de tache
+	VISIBILITE = table.freeze({
+		Sol = table.freeze({ couleur = Color3.fromRGB(255, 120, 70), lumiere = 2, portee = 8, contour = 0.2 }),
+		Mur = table.freeze({ couleur = Color3.fromRGB(110, 255, 80), lumiere = 1.2, portee = 10, contour = 0.65 }),
+	}), -- lumiere = Brightness, portee = studs, contour = transparence du contour (1 = invisible)
+
 	TYPES = table.freeze(TYPES),
 	obtenirType = obtenirType,
 	multiplicateurDe = multiplicateurDe,

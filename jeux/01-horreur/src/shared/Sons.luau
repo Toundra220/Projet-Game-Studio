@@ -33,6 +33,9 @@ local Sons = {
 	VENT_2 = "rbxassetid://112489004167181",        -- vent_b
 	CRAQUEMENT_1 = "rbxassetid://104707248410101",  -- craquement_a
 	CRAQUEMENT_2 = "rbxassetid://129336180253243",  -- craquement_b
+
+	-- Cinématique de la clé (2026-12-14). À REMPLIR par Romain : son court et mystérieux (< 2 s)
+	APPARITION_CLE = nil, -- "rbxassetid://A_REMPLIR"
 }
 
 return Sons

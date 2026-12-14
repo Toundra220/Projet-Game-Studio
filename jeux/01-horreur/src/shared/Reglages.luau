@@ -36,6 +36,33 @@ return table.freeze({
 	HAUTEUR_CLE = 2.5,               -- studs au-dessus du point
 	DISTANCE_CLE = 8,                -- studs pour la ramasser
 
+	-- Cinématique d'apparition de la clé (client), secondes. Le serveur fige le monstre pendant DUREE_CINEMATIQUE_CLE.
+	CINE_CLE_ALLER = 1,              -- la caméra file vers la clé
+	CINE_CLE_DESCENTE = 1.5,         -- la colonne de lumière descend du plafond au sol
+	CINE_CLE_POSE = 1.3,             -- flash, la clé apparaît et tourne ; on la regarde
+	CINE_CLE_RETOUR = 0.8,           -- retour sur le joueur
+	DUREE_CINEMATIQUE_CLE = 4.8,     -- total (somme des quatre) : monstre figé et joueurs protégés
+
+	-- Flèche vers la porte d'entrée quand on a la clé (client)
+	FLECHE_HAUTEUR = 3.6,            -- studs au-dessus du centre du personnage
+
+	-- Éclairage du manoir (client, appliqué en entrant dans le manoir ; la cour garde le sien).
+	-- Réglé le 2026-12-14 d'après 06-Styles-valides (salle de vie, couloir) : halos chauds, coins noirs, teinte froide.
+	ECLAIRAGE_MANOIR = table.freeze({
+		Brightness = 1,
+		Ambient = Color3.fromRGB(72, 62, 70),
+		OutdoorAmbient = Color3.fromRGB(55, 58, 78),
+		EnvironmentDiffuseScale = 0.5,
+		EnvironmentSpecularScale = 0.4,
+		ExposureCompensation = -0.15,
+	}),
+	CORRECTION_MANOIR = table.freeze({ -- ColorCorrectionEffect
+		Contrast = 0.15,
+		Saturation = -0.2,
+		Brightness = -0.03,
+		TintColor = Color3.fromRGB(242, 238, 255),
+	}),
+
 	-- Screamer (client)
 	SCREAMER_ZOOM_DEPART = 0.85,     -- échelle de l'image à l'apparition...
 	SCREAMER_ZOOM_FIN = 1.25,        -- ... et à la fin (zoom rapide vers le joueur)

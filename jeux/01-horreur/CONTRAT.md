@@ -9,6 +9,7 @@
 - Attribut du joueur `Cle` (écrit par `Cle.server` seulement) : vrai quand il porte la clé de la porte d'entrée.
 - La clé posée porte le tag `CleManoir` (posé par `Cle.server`) : `client/EffetCle` y ajoute les effets dorés.
 - Taches : attributs `Total` et `Restantes` sur `workspace.Taches`.
+- Attributs de `workspace` écrits par le serveur (14/12/2026) : `CinematiqueFin` (`GetServerTimeNow()` de fin de la cinématique de la clé, posé par `Cle.server` ; MonstreIA est figé jusque-là, personne ne peut être attrapé) et `PositionPorte` (Vector3 de la porte d'entrée, posé par `Vies.server`, visé par la flèche `client/Interface/FlecheGuide`).
 - `ReplicatedStorage.MonstreContact` (BindableEvent, serveur) : MonstreIA -> Vies.
 
 - Attributs du joueur `EnJeu` (vrai après le lobby) et `DebutPartie` (`GetServerTimeNow()` du départ), écrits par `Partie.server` ; `Vies.server` remet `DebutPartie` à chaque relance ; rejoindre une partie en cours donne le `DebutPartie` de l'équipe. Un groupe qui entre dans un manoir vide le retrouve sale. Tant que `EnJeu` n'est pas vrai : le monstre ignore le joueur, qui ne peut ni ramasser ni nettoyer.
@@ -29,6 +30,7 @@
 | CriLointain | tous les autres joueurs | clé du son (CRI_DETECTION ou CRI_ATTRAPAGE) | quand le monstre repère ou attrape quelqu'un d'autre |
 | Respawn | ce joueur | aucun | fin de l'écran noir : il a été téléporté et reprend la main |
 | PartieTerminee | ce joueur | aucun | après le screamer quand il n'a plus de vie |
+| CleApparue | chaque joueur `EnJeu` | position de la clé (Vector3, vérifiée côté client) | la clé vient d'apparaître : cinématique `client/EffetCle` |
 | Victoire | chaque joueur `EnJeu` (victoire d'équipe) | durée de la partie (s), nom du mode | toutes les taches propres, clé ramassée et joueur devant `PorteEntree` ; relance après DUREE_VICTOIRE (`Respawn`) |
 
 **Chronologie d'une prise (t = envoi de JoueurAttrape)** : le serveur fige le joueur et met `Invulnerable` = true. De t à t + DUREE_SCREAMER : screamer. Ensuite, écran noir avec message. À + DELAI_TELEPORTATION dans le noir : PivotTo au `workspace.SpawnLocation`. À t + DUREE_SCREAMER + DUREE_ECRAN_NOIR : le joueur reprend la main, envoi de `Respawn`, fondu de sortie, `Invulnerable` reste vrai encore INVINCIBILITE_APRES_RETOUR. Pas de mort du Humanoid : le joueur garde ses outils et la progression.

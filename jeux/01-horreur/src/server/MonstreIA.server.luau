@@ -70,6 +70,7 @@ local R = Reglages.charger(monstre)
 -- Le modèle reste dans Workspace : AnimationMonstre et les autres scripts le retrouvent toujours, avec ses Motor6D.
 local pivotChambre = monstre:GetPivot()
 local ancrageOrigine = racine.Anchored
+local ancrageAvantPause: boolean? = nil -- cinématique : ancrage à remettre à la fin (nil = pas en pause)
 local apparu = false
 local debutApparition = 0
 racine.Anchored = true
@@ -164,7 +165,11 @@ local function apparaitre()
 	apparu = true
 	monstre:PivotTo(pivotChambre)
 	racine.AssemblyLinearVelocity = Vector3.zero
-	racine.Anchored = ancrageOrigine
+	if ancrageAvantPause ~= nil then
+		ancrageAvantPause = ancrageOrigine -- pendant une cinématique : libéré à la fin de la pause
+	else
+		racine.Anchored = ancrageOrigine
+	end
 	pcall(function()
 		racine:SetNetworkOwner(nil)
 	end)
@@ -241,9 +246,15 @@ end
 local dernierContact = {}
 local contactsEnAttente = {} -- joueurs attrapés, traités par la machine à états
 
+-- Cinématique en cours (workspace.CinematiqueFin, posé par Cle.server) : le monstre est figé et n'attrape personne
+local function enPause(): boolean
+	local fin = workspace:GetAttribute("CinematiqueFin")
+	return type(fin) == "number" and workspace:GetServerTimeNow() < fin
+end
+
 task.spawn(function()
 	while true do
-		if etat ~= "attente" and etat ~= "attaque" then
+		if etat ~= "attente" and etat ~= "attaque" and not enPause() then
 			local maintenant = os.clock()
 			for _, joueur in Players:GetPlayers() do
 				local perso = joueur.Character
@@ -849,6 +860,24 @@ end
 changerEtat("attente")
 local derniereVision = os.clock()
 while true do
+	if enPause() then
+		if ancrageAvantPause == nil then
+			ancrageAvantPause = racine.Anchored
+			racine.AssemblyLinearVelocity = Vector3.zero
+			racine.Anchored = true
+		end
+		task.wait(R.PERIODE_DECISION)
+		continue
+	elseif ancrageAvantPause ~= nil then
+		racine.Anchored = ancrageAvantPause
+		ancrageAvantPause = nil
+		if not racine.Anchored then
+			pcall(function()
+				racine:SetNetworkOwner(nil) -- comme à l'apparition : le serveur garde la main sur le monstre
+			end)
+		end
+		derniereVision = os.clock() -- la pause ne compte pas comme du temps passé à regarder
+	end
 	local maintenant = os.clock()
 	if etat == "attente" then
 		derniereVision = maintenant
