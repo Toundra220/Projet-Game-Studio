@@ -6,14 +6,17 @@
 	          une flaque qui disparaît (voir AnimateurGouttes). Rythme aléatoire, lent ; moins de
 	          gouttes quand Progression monte ; plus rien dès que Nettoye vaut vrai.
 	          Purement visuel et local : aucune communication réseau, parties sans collision.
+	          Le slime « respire » (échelle des SpecialMesh de sa masse, à portée seulement) et chaque goutte
+	          qui touche le sol fait un « ploc » 3D très court (GOUTTE_SLIME, vitesse de lecture au hasard).
 	          Streaming : on suit le tag « Nettoyable » ; une tache qui arrive (ou repart) du
 	          streaming est ajoutée (ou retirée) du suivi, sans erreur si ses parties manquent.
 	Origine : ÉCRIT PAR CLAUDE
 	Auteur  : Romain Lesur
-	Date    : 2026-11-25
+	Date    : 2026-11-25 (modifié : 2026-12-14, respiration et son d'impact)
 ]]
 
 local CollectionService = game:GetService("CollectionService")
+local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -23,6 +26,7 @@ local Reglages = require(Partage:WaitForChild("Taches"):WaitForChild("ReglagesGo
 local ReglagesTaches = require(Partage:WaitForChild("Taches"):WaitForChild("ReglagesTaches"))
 local DefinitionsOutils = require(Partage:WaitForChild("Outils"):WaitForChild("DefinitionsOutils"))
 local AnimateurGouttes = require(script.Parent:WaitForChild("AnimateurGouttes"))
+local Lecteur = require(script.Parent.Parent:WaitForChild("Audio"):WaitForChild("Lecteur") :: ModuleScript) :: any
 
 local Outils = DefinitionsOutils.Reglages
 local joueur = Players.LocalPlayer
@@ -34,13 +38,68 @@ type Suivi = {
 	proche: boolean,               -- la tache était à portée à la dernière vérification
 	normale: Vector3?,             -- direction mur -> pièce (calculée au premier besoin)
 	sourcesOccupees: { [BasePart]: number }, -- source -> os.clock() à partir duquel elle peut servir de nouveau
+	echelles: { [SpecialMesh]: Vector3 }?, -- respiration : échelle d'origine de chaque mesh (notée au premier besoin)
 }
 
 local dossierLocal = Instance.new("Folder")
 dossierLocal.Name = "GouttesLocales" -- créé côté client seulement : le serveur ne le voit pas
 dossierLocal.Parent = workspace
 
-local animateur = AnimateurGouttes.nouveau(Reglages, dossierLocal)
+-- « Ploc » à l'impact : son 3D local, très court, jamais deux à la fois
+local dernierSon = -math.huge
+local function ploc(point: Vector3)
+	local maintenant = os.clock()
+	if maintenant - dernierSon < Reglages.SON_ECART_MIN then
+		return
+	end
+	dernierSon = maintenant
+	local support = Instance.new("Attachment")
+	support.WorldPosition = point
+	support.Parent = workspace.Terrain
+	local son = Lecteur.creer(Reglages.SON_CLE, Lecteur.Effets, support, {
+		Volume = Reglages.SON_VOLUME,
+		RollOffMaxDistance = Reglages.SON_PORTEE,
+		PlaybackSpeed = Reglages.SON_VITESSE_MIN + (Reglages.SON_VITESSE_MAX - Reglages.SON_VITESSE_MIN) * rng:NextNumber(),
+	})
+	if son then
+		son:Play()
+	end
+	Debris:AddItem(support, Reglages.SON_DUREE_MAX)
+end
+
+local animateur = AnimateurGouttes.nouveau(Reglages, dossierLocal, ploc)
+
+-- Respiration : la masse gonfle et dégonfle (déphasée d'une partie à l'autre)
+local function respirer(suivi: Suivi, maintenant: number)
+	local echelles = suivi.echelles
+	if echelles == nil then
+		local liste: { [SpecialMesh]: Vector3 } = {}
+		for _, enfant in suivi.modele:GetChildren() do
+			local mesh = enfant:FindFirstChildOfClass("SpecialMesh")
+			if mesh then
+				for _, prefixe in Reglages.PREFIXES_RESPIRATION do
+					if string.sub(enfant.Name, 1, #prefixe) == prefixe then
+						liste[mesh] = mesh.Scale
+					end
+				end
+			end
+		end
+		echelles = liste
+		suivi.echelles = liste
+	end
+	local i = 0
+	for mesh, base in echelles :: { [SpecialMesh]: Vector3 } do
+		i += 1
+		local f = 1 + Reglages.RESPIRATION_AMPLITUDE * math.sin(maintenant * 2 * math.pi / Reglages.RESPIRATION_PERIODE + i * 0.7)
+		mesh.Scale = base * f
+	end
+end
+
+local function arreterRespiration(suivi: Suivi)
+	for mesh, base in suivi.echelles or {} do
+		mesh.Scale = base
+	end
+end
 local suivis: { [Instance]: Suivi } = {}
 
 local paramsRayon = RaycastParams.new()
@@ -167,8 +226,10 @@ local function suivre(instance: Instance)
 end
 
 local function oublier(instance: Instance)
-	if suivis[instance] ~= nil then
+	local suivi = suivis[instance]
+	if suivi ~= nil then
 		suivis[instance] = nil
+		arreterRespiration(suivi)
 		animateur.abandonner(instance)
 	end
 end
@@ -208,9 +269,11 @@ RunService.Heartbeat:Connect(function(dt: number)
 			if not proche then
 				if suivi.proche then
 					suivi.proche = false
+					arreterRespiration(suivi)
 					animateur.abandonner(instance)
 				end
 			else
+				respirer(suivi, maintenant)
 				if not suivi.proche then
 					suivi.proche = true
 					suivi.prochain = maintenant + intervalleAleatoire(progressionDe(modele)) -- pas de rafale en arrivant

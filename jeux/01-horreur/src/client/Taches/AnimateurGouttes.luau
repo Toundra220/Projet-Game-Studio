@@ -52,7 +52,8 @@ end
 
 local ROTATION_A_PLAT = CFrame.Angles(0, 0, math.pi / 2) -- un cylindre Roblox a son axe sur X : on le couche
 
-function Animateur.nouveau(reglages: any, parent: Instance): Animateur
+-- surImpact (facultatif) : appelé avec le point d'impact quand une goutte touche le sol (son, par exemple)
+function Animateur.nouveau(reglages: any, parent: Instance, surImpact: ((Vector3) -> ())?): Animateur
 	local rng = Random.new()
 	local libres: { Part } = {}
 	local creees = 0
@@ -128,6 +129,9 @@ function Animateur.nouveau(reglages: any, parent: Instance): Animateur
 		partie.Shape = Enum.PartType.Cylinder
 		partie.Transparency = reglages.FLAQUE_TRANSPARENCE_DEBUT
 		totalGouttes -= 1
+		if surImpact then
+			surImpact(Vector3.new(entree.x, entree.solY, entree.z))
+		end
 
 		local nombre = rng:NextInteger(reglages.ECLATS_MIN, reglages.ECLATS_MAX)
 		for _ = 1, nombre do

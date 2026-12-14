@@ -19,7 +19,7 @@ return table.freeze({
 	DISTANCE_MAX = 60,
 
 	-- Rythme : une nouvelle goutte par tache toutes les INTERVALLE secondes (aléatoire), lent et poisseux
-	INTERVALLE_MIN = 1.5,
+	INTERVALLE_MIN = 2,
 	INTERVALLE_MAX = 5,
 	GOUTTES_SIMULTANEES_PAR_TACHE = 2,
 	-- Moins de gouttes quand on nettoie : l'intervalle est divisé par (1 - Progression * REDUCTION_PROGRESSION)
@@ -70,4 +70,19 @@ return table.freeze({
 	ECLAT_VITESSE_HAUTE_MIN = 4,
 	ECLAT_VITESSE_HAUTE_MAX = 7,
 	ECLAT_GRAVITE = 40,
+
+	-- Respiration : la masse de slime (Bourrelet, Plaque, Langue, Cou) gonfle et dégonfle doucement, à portée
+	-- seulement (on anime l'échelle des SpecialMesh : rien ne bouge pour la physique)
+	PREFIXES_RESPIRATION = table.freeze({ "Bourrelet", "Plaque", "Langue", "Cou" }),
+	RESPIRATION_AMPLITUDE = 0.035, -- +/- 3,5 %
+	RESPIRATION_PERIODE = 3.2,     -- secondes pour une respiration
+
+	-- Son très court à l'impact (3D, local), vitesse de lecture au hasard pour ne jamais sonner pareil
+	SON_CLE = "GOUTTE_SLIME",      -- Shared/Sons (à fournir : nil = rien n'est joué)
+	SON_VOLUME = 0.25,
+	SON_PORTEE = 30,               -- studs (RollOffMaxDistance)
+	SON_VITESSE_MIN = 0.85,
+	SON_VITESSE_MAX = 1.25,
+	SON_ECART_MIN = 0.25,          -- secondes entre deux sons, toutes taches confondues
+	SON_DUREE_MAX = 1.5,           -- secondes avant de retirer le son (Debris)
 })
