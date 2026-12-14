@@ -64,7 +64,7 @@ compteur.Name = "Taches"
 compteur.AnchorPoint = Vector2.new(0.5, 0)
 compteur.Position = UDim2.fromScale(0.5, 0.6)
 compteur.Size = UDim2.fromScale(0.96, 0.4)
-compteur.TextWrapped = true -- « Rejoins la porte d'entrée » passe sur deux lignes
+compteur.TextWrapped = true -- l'objectif passe sur deux lignes
 compteur.BackgroundTransparency = 1
 compteur.Font = E.POLICE_TITRE
 compteur.TextColor3 = E.PAPIER
@@ -115,7 +115,7 @@ local function majTaches(dossier: Instance)
 	local faites = math.clamp(total - restantes, 0, total)
 	compteur.Text = ("Tâches %d/%d"):format(faites, total)
 	if total > 0 and faites >= total then
-		compteur.Text = if joueur:GetAttribute("Cle") == true then "Rejoins la porte d'entrée" else "Trouve la clé"
+		compteur.Text = if joueur:GetAttribute("Cle") == true then "Ouvre la porte, clé en main" else "Trouve la clé"
 	end
 	-- tout est propre : le compteur passe à l'or terni
 	compteur.TextColor3 = if total > 0 and faites >= total then E.OR_TERNI else E.PAPIER

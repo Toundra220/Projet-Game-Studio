@@ -22,6 +22,8 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
+local TeleportService = game:GetService("TeleportService")
+local TweenService = game:GetService("TweenService")
 
 local Reglages = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Reglages"))
 local Modes = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Modes"))
@@ -238,8 +240,21 @@ local function surPersonnage(joueur: Player, personnage: Model)
 	programmerFinInvincibilite(joueur, numero)
 end
 
--- Victoire : tout est propre, un joueur a la clé et atteint la porte d'entrée : toute l'équipe en jeu gagne.
--- Le serveur seul décide et chronomètre.
+-- Victoire : tout est propre, un joueur ouvre la porte d'entrée la clé en main : toute l'équipe en jeu gagne.
+-- Le serveur seul décide et chronomètre. L'écran reste jusqu'au choix du joueur (ChoixFin) ou DELAI_CHOIX_FIN.
+local victorieux: { [Player]: Prise } = {} -- joueurs sur l'écran de victoire, en attente de leur choix
+
+local function rejouer(joueur: Player, prise: Prise)
+	if victorieux[joueur] ~= prise then
+		return
+	end
+	victorieux[joueur] = nil
+	if estActuel(joueur, prise.numero) and joueur.Character == prise.personnage then
+		teleporterAuSpawn(prise)
+		terminer(joueur, prise, true, true) -- 3 vies, taches remises à zéro, chrono relancé
+	end
+end
+
 local function gagner(joueur: Player, personnage: Model, racine: BasePart): number
 	joueur:SetAttribute("Invulnerable", true)
 	local enCours = prises[joueur] -- équipier attrapé à ce moment : sa racine est déjà ancrée par la prise
@@ -249,16 +264,13 @@ local function gagner(joueur: Player, personnage: Model, racine: BasePart): numb
 	end
 	local prise: Prise = { numero = nouveauNumero(joueur), personnage = personnage, racine = racine, ancrageAvant = ancrage }
 	prises[joueur] = prise
+	victorieux[joueur] = prise
 	figer(prise)
 	local debut = joueur:GetAttribute("DebutPartie")
 	local duree = if type(debut) == "number" then workspace:GetServerTimeNow() - debut else 0
-	Evenements.Victoire:FireClient(joueur, duree, Modes.courant().nom)
-	task.delay(Reglages.DUREE_VICTOIRE, function()
-		if estActuel(joueur, prise.numero) and joueur.Character == personnage then
-			teleporterAuSpawn(prise)
-			terminer(joueur, prise, true, true) -- 3 vies, taches remises à zéro, chrono relancé
-		end
-	end)
+	local vies = joueur:GetAttribute("Vies")
+	Evenements.Victoire:FireClient(joueur, duree, Modes.courant().nom, if type(vies) == "number" then vies else 0)
+	task.delay(Reglages.DELAI_CHOIX_FIN, rejouer, joueur, prise)
 	return duree
 end
 
@@ -282,40 +294,115 @@ local function gagnerEnEquipe()
 	end
 end
 
-local function surveillerSortie()
+-- « Rejouer » ou « Quitter » : seulement pour un joueur sur l'écran de victoire
+Evenements.ChoixFin.OnServerEvent:Connect(function(joueur: Player, choix: unknown)
+	local prise = victorieux[joueur]
+	if not prise or (choix ~= "Rejouer" and choix ~= "Quitter") then
+		return
+	end
+	if choix == "Quitter" and game.PrivateServerId ~= "" then
+		-- serveur de partie réservé (LobbyZones) : retour vers un serveur public de la place, c'est-à-dire le lobby
+		local ok, err = pcall(TeleportService.TeleportAsync, TeleportService, game.PlaceId, { joueur })
+		if ok then
+			return
+		end
+		warn("Vies : retour au lobby impossible (" .. tostring(err) .. "), on rejoue")
+	end
+	rejouer(joueur, prise) -- dans Studio (pas de serveur réservé), Quitter relance aussi la partie
+end)
+
+-- ===== Porte d'entrée : s'ouvre seulement avec la clé EN MAIN (outil CleManoir de Cle.server) =====
+local porteOuverte = false
+
+local function surveillerPorte()
 	local porte = workspace:FindFirstChild("PorteEntree", true)
-	if not (porte and porte:IsA("Model")) then
-		warn("Vies : PorteEntree introuvable, pas de victoire possible")
+	local battant = porte and porte:IsA("Model") and porte.PrimaryPart
+	if not (porte and battant) then
+		warn("Vies : PorteEntree (avec PrimaryPart) introuvable, pas de victoire possible")
 		return
 	end
 	local cadre, taille = porte:GetBoundingBox()
 	workspace:SetAttribute("PositionPorte", cadre.Position) -- lu par la flèche du client (EffetCle), même hors streaming
-	while true do
-		task.wait(0.25)
+	local bloqueur = porte:FindFirstChild("Bloqueur")
+	local ferme = battant.CFrame
+	-- charnière sur le bord gauche du battant (vu de l'intérieur, côté -X local)
+	local charniere = ferme * CFrame.new(-battant.Size.X / 2, 0, 0)
+	local relatif = charniere:ToObjectSpace(ferme)
+	local angle = Instance.new("NumberValue")
+	angle.Changed:Connect(function(a: number)
+		battant.CFrame = charniere * CFrame.Angles(0, math.rad(a), 0) * relatif
+	end)
+
+	-- l'invite à hauteur de poignée, côté intérieur (celui du SpawnLocation du hall) : la distance se mesure de là
+	local spawn = workspace:FindFirstChild("SpawnLocation")
+	local versInterieur = if spawn and spawn:IsA("BasePart") then (spawn.Position - battant.Position) else -battant.CFrame.LookVector
+	local poignee = Instance.new("Attachment")
+	poignee.Name = "Poignee"
+	poignee.Parent = battant
+	poignee.WorldPosition = Vector3.new(battant.Position.X, cadre.Position.Y - taille.Y / 2 + 4.5, battant.Position.Z)
+		+ Vector3.new(0, 0, math.sign(versInterieur.Z) * (battant.Size.Z / 2 + 0.3)) -- la façade est alignée sur Z (non vérifié pour une autre porte)
+
+	local invite = Instance.new("ProximityPrompt")
+	invite.Name = "OuvrirPorte"
+	invite.ActionText = "Ouvrir la porte"
+	invite.ObjectText = "Porte d'entrée"
+	invite.MaxActivationDistance = Reglages.DISTANCE_PORTE + 3
+	invite.RequiresLineOfSight = true
+	invite.Parent = poignee
+
+	invite.Triggered:Connect(function(joueur)
+		local personnage = joueur.Character
+		local racine = personnage and personnage:FindFirstChild("HumanoidRootPart")
+		if porteOuverte or prises[joueur] or joueur:GetAttribute("EnJeu") ~= true or not (racine and racine:IsA("BasePart")) then
+			return
+		end
+		-- distance revérifiée ici : le client déclenche l'invite
+		local p = cadre:PointToObjectSpace(racine.Position)
+		if math.abs(p.X) > taille.X / 2 + 2 or math.abs(p.Z) > Reglages.DISTANCE_PORTE + 4 then
+			return
+		end
 		local taches = workspace:FindFirstChild("Taches")
 		local total = taches and taches:GetAttribute("Total")
-		if not (taches and type(total) == "number" and total > 0 and taches:GetAttribute("Restantes") == 0) then
-			continue
+		local propre = taches and type(total) == "number" and total > 0 and taches:GetAttribute("Restantes") == 0
+		if not propre or joueur:GetAttribute("Cle") ~= true then
+			Evenements.PorteRefusee:FireClient(joueur, "La porte est fermée à clé.")
+			return
 		end
-		for _, joueur in Players:GetPlayers() do
-			local personnage = joueur.Character
-			local humanoid = personnage and personnage:FindFirstChildOfClass("Humanoid")
-			local racine = personnage and personnage:FindFirstChild("HumanoidRootPart")
-			if not (personnage and humanoid and humanoid.Health > 0 and racine and racine:IsA("BasePart")) then
-				continue
+		local enMain = personnage and personnage:FindFirstChildOfClass("Tool")
+		if not (enMain and enMain.Name == "CleManoir") then
+			Evenements.PorteRefusee:FireClient(joueur, "Il te faut la clé en main.")
+			return
+		end
+		porteOuverte = true
+		invite.Enabled = false
+		workspace:SetAttribute("PorteOuverte", true) -- le client joue la serrure (EffetCle)
+		if bloqueur and bloqueur:IsA("BasePart") then
+			bloqueur.CanCollide = false
+		end
+		TweenService:Create(angle, TweenInfo.new(Reglages.DUREE_OUVERTURE_PORTE, Enum.EasingStyle.Sine, Enum.EasingDirection.Out),
+			{ Value = Reglages.ANGLE_PORTE }):Play()
+		task.wait(Reglages.DUREE_OUVERTURE_PORTE)
+		gagnerEnEquipe()
+	end)
+
+	-- Partie relancée (une tache redevient sale) : la porte se referme
+	local function refermer()
+		local taches = workspace:FindFirstChild("Taches")
+		if porteOuverte and taches and taches:GetAttribute("Restantes") ~= 0 then
+			porteOuverte = false
+			workspace:SetAttribute("PorteOuverte", nil)
+			angle.Value = 0
+			battant.CFrame = ferme
+			if bloqueur and bloqueur:IsA("BasePart") then
+				bloqueur.CanCollide = true
 			end
-			if prises[joueur] or joueur:GetAttribute("Invulnerable") == true or joueur:GetAttribute("Cle") ~= true then
-				continue
-			end
-			local p = cadre:PointToObjectSpace(racine.Position)
-			if math.abs(p.X) <= taille.X / 2 and math.abs(p.Y) <= taille.Y / 2 and math.abs(p.Z) <= Reglages.DISTANCE_PORTE then
-				gagnerEnEquipe()
-				break
-			end
+			invite.Enabled = true
 		end
 	end
+	local taches = workspace:WaitForChild("Taches")
+	taches:GetAttributeChangedSignal("Restantes"):Connect(refermer)
 end
-task.spawn(surveillerSortie)
+task.spawn(surveillerPorte)
 
 local function initialiser(joueur: Player)
 	joueur:SetAttribute("Vies", Reglages.VIES_DEPART)
@@ -334,6 +421,7 @@ end
 Players.PlayerRemoving:Connect(function(joueur)
 	numeros[joueur] = nil
 	prises[joueur] = nil
+	victorieux[joueur] = nil
 end)
 
 contact.Event:Connect(surContact)

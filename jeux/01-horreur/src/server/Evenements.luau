@@ -1,7 +1,7 @@
 --[[
 	Rôle    : crée (ou retrouve) ReplicatedStorage.Evenements et ses RemoteEvents serveur -> client.
-	          Tous sont envoyés par le serveur seulement : aucun script serveur ne s'abonne à
-	          leur OnServerEvent (un client qui les déclenche n'a donc aucun effet).
+	          Tous sont envoyés par le serveur seulement, sauf ChoixFin (client -> serveur : « Rejouer » ou
+	          « Quitter » sur l'écran de victoire), revérifié par Vies.server.
 	          Utilisation côté serveur : local Evenements = require(ServerScriptService.Server.Evenements)
 	          puis Evenements.JoueurAttrape:FireClient(joueur, ...). Côté client : WaitForChild.
 	Origine : ÉCRIT PAR CLAUDE
@@ -11,7 +11,7 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local NOMS = { "MonstreVuJoueur", "JoueurAttrape", "Respawn", "PartieTerminee", "Victoire", "CriLointain", "CleApparue" }
+local NOMS = { "MonstreVuJoueur", "JoueurAttrape", "Respawn", "PartieTerminee", "Victoire", "CriLointain", "CleApparue", "PorteRefusee", "ChoixFin" }
 
 local dossier = ReplicatedStorage:FindFirstChild("Evenements")
 if not dossier then

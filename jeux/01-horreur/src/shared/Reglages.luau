@@ -26,6 +26,9 @@ return table.freeze({
 	-- Victoire : toutes les taches propres et la clé ramassée, puis sortir par la porte d'entrée
 	DUREE_VICTOIRE = 8,              -- écran de victoire avant la relance
 	DISTANCE_PORTE = 7,              -- studs devant la porte d'entrée pour être « sorti »
+	DUREE_OUVERTURE_PORTE = 1.4,     -- s : la porte tourne sur sa charnière avant l'écran de victoire
+	ANGLE_PORTE = 80,                -- degrés d'ouverture
+	DELAI_CHOIX_FIN = 60,            -- s sans clic sur Rejouer / Quitter : on rejoue tout seul
 
 	-- Cour d'attente (zones devant le manoir)
 	LOBBY_MAX_JOUEURS = 4,           -- joueurs par cercle

@@ -7,9 +7,12 @@
 	          Modèle : ServerStorage.CleModele (dans la place).
 	          À l'apparition : CleApparue (position) aux joueurs en jeu et workspace.CinematiqueFin
 	          (fin de la cinématique, GetServerTimeNow) qui fige le monstre.
+	          Ramassée, la clé devient aussi un outil « CleManoir » (sac à dos) : la porte ne s'ouvre que si le
+	          joueur la tient en main (Vies.server). Tant que l'attribut Cle est vrai, l'outil est redonné s'il
+	          manque (personnage recréé) ; il est retiré quand l'attribut disparaît.
 Origine : ÉCRIT PAR CLAUDE
 Auteur  : Romain Lesur
-Date    : 2026-12-08 (modifié : 2026-12-14, cinématique d'apparition)
+Date    : 2026-12-08 (modifié : 2026-12-14, cinématique d'apparition ; clé à tenir en main)
 ]]
 
 local CollectionService = game:GetService("CollectionService")
@@ -24,6 +27,65 @@ local taches = workspace:WaitForChild("Taches")
 local points = workspace:WaitForChild("PointsPatrouille") -- points au sol, déjà vérifiés comme accessibles
 
 local cle: Model? = nil
+local NOM_OUTIL = "CleManoir"
+
+-- L'outil : copie de CleModele, pièces soudées à la poignée (Handle), sans collision
+local function fabriquerOutil(): Tool?
+	local modele = ServerStorage:FindFirstChild("CleModele")
+	if not (modele and modele:IsA("Model") and modele.PrimaryPart) then
+		return nil
+	end
+	local copie = modele:Clone()
+	local poignee = copie.PrimaryPart :: BasePart
+	local outil = Instance.new("Tool")
+	outil.Name = NOM_OUTIL
+	outil.ToolTip = "Clé du manoir"
+	outil.CanBeDropped = false
+	outil.Grip = CFrame.Angles(math.rad(90), 0, 0) -- la clé pointe devant le joueur (non vérifié en jeu)
+	for _, d in copie:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.Anchored = false
+			d.CanCollide = false
+			d.CanTouch = false
+			d.CanQuery = false
+			d.Massless = true
+			if d ~= poignee then
+				local soudure = Instance.new("WeldConstraint")
+				soudure.Part0 = poignee
+				soudure.Part1 = d
+				soudure.Parent = d
+			end
+		end
+	end
+	copie.Name = "Modele"
+	copie.Parent = outil
+	poignee.Name = "Handle"
+	poignee.Parent = outil -- une poignée enfant direct de l'outil (les soudures suivent)
+	return outil
+end
+
+local function aLOutil(joueur: Player): boolean
+	local sac = joueur:FindFirstChildOfClass("Backpack")
+	return (sac and sac:FindFirstChild(NOM_OUTIL)) ~= nil
+		or (joueur.Character and joueur.Character:FindFirstChild(NOM_OUTIL)) ~= nil
+end
+
+local function retirerOutil(joueur: Player)
+	for _, lieu in { joueur:FindFirstChildOfClass("Backpack"), joueur.Character } do
+		local o = lieu and lieu:FindFirstChild(NOM_OUTIL)
+		if o then
+			o:Destroy()
+		end
+	end
+end
+
+local function donnerOutil(joueur: Player)
+	local sac = joueur:FindFirstChildOfClass("Backpack")
+	local outil = sac and not aLOutil(joueur) and fabriquerOutil()
+	if sac and outil then
+		outil.Parent = sac
+	end
+end
 
 local function creer()
 	local point = points:FindFirstChild(Reglages.POINTS_CLE[math.random(#Reglages.POINTS_CLE)])
@@ -51,6 +113,7 @@ local function creer()
 			return
 		end
 		joueur:SetAttribute("Cle", true)
+		donnerOutil(joueur)
 		cle = nil
 		copie:Destroy()
 	end)
@@ -82,6 +145,10 @@ while true do
 			joueur:SetAttribute("Cle", nil)
 		elseif joueur:GetAttribute("Cle") == true then
 			porteur = true
+			donnerOutil(joueur) -- personnage recréé : sac à dos vide
+		end
+		if joueur:GetAttribute("Cle") ~= true then
+			retirerOutil(joueur)
 		end
 	end
 	if cle and (not fini or not cle.Parent) then

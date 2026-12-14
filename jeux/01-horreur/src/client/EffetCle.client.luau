@@ -9,7 +9,7 @@
 	            colonne de lumière, carillon 3D répété, lent flottement.
 	          - Clé ramassée (attribut Cle du Player, écrit par le serveur) : gerbe d'or autour du joueur,
 	            carillon plus fort et plus long, voile doré, nouvel objectif, flèche vers la porte d'entrée.
-	          - Devant la porte d'entrée sans la clé : « fermée à clé ».
+	          - Porte d'entrée : message de refus envoyé par le serveur (PorteRefusee), serrure à l'ouverture.
 	          Rien n'est décidé ici : apparition, ramassage, victoire et monstre figé restent côté serveur.
 	          Sons : « electronicpingshort » fourni avec Roblox (carillon) ; APPARITION_CLE (Shared/Sons, à fournir).
 	Origine : ÉCRIT PAR CLAUDE
@@ -18,6 +18,7 @@
 ]]
 
 local CollectionService = game:GetService("CollectionService")
+local Debris = game:GetService("Debris")
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -382,7 +383,7 @@ local function positionPorte(): Vector3?
 end
 
 local function celebrer()
-	Notification.afficher("Tu as la clé ! Rejoins la porte d'entrée.", 5)
+	Notification.afficher("Tu as la clé ! Prends-la en main et ouvre la porte d'entrée.", 5)
 	carillon(SoundService, ARPEGE_PRISE, 0.7)
 	voiler(OR, 0.55, 1.6)
 
@@ -411,23 +412,19 @@ local function surCle()
 end
 joueur:GetAttributeChangedSignal("Cle"):Connect(surCle)
 
--- ===== La porte sans la clé =====
-task.spawn(function()
-	local porte: Instance? = nil
-	local devant = false
-	while true do
-		task.wait(0.3)
-		porte = porte or workspace:FindFirstChild("PorteEntree", true)
-		local racine = joueur.Character and joueur.Character:FindFirstChild("HumanoidRootPart")
-		if not (porte and porte:IsA("Model") and racine and racine:IsA("BasePart")) then
-			continue
+-- ===== La porte : refus expliqué par le serveur (Vies.server), serrure quand elle s'ouvre =====
+local refus = Evenements:WaitForChild("PorteRefusee") :: RemoteEvent
+refus.OnClientEvent:Connect(function(message: string)
+	Notification.afficher(message)
+end)
+workspace:GetAttributeChangedSignal("PorteOuverte"):Connect(function()
+	local porte = workspace:FindFirstChild("PorteEntree", true)
+	local battant = porte and porte:IsA("Model") and porte.PrimaryPart
+	if workspace:GetAttribute("PorteOuverte") == true and battant then
+		local son = Lecteur.creer("PORTE_SERRURE", Lecteur.Effets, battant)
+		if son then
+			son:Play()
+			Debris:AddItem(son, 6)
 		end
-		local cadre, taille = porte:GetBoundingBox()
-		local p = cadre:PointToObjectSpace(racine.Position)
-		local pres = math.abs(p.X) <= taille.X / 2 and math.abs(p.Y) <= taille.Y / 2 and math.abs(p.Z) <= Reglages.DISTANCE_PORTE
-		if pres and not devant and joueur:GetAttribute("EnJeu") == true and joueur:GetAttribute("Cle") ~= true then
-			Notification.afficher("La porte est fermée à clé.")
-		end
-		devant = pres
 	end
 end)
