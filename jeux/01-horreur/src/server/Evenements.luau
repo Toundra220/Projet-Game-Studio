@@ -11,7 +11,7 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local NOMS = { "MonstreVuJoueur", "JoueurAttrape", "Respawn", "PartieTerminee", "Victoire", "CriLointain", "CleApparue", "PorteRefusee", "ChoixFin" }
+local NOMS = { "MonstreVuJoueur", "JoueurAttrape", "Respawn", "PartieTerminee", "Victoire", "CriLointain", "CleApparue", "PorteRefusee", "ChoixFin", "MonstreApparu" }
 
 local dossier = ReplicatedStorage:FindFirstChild("Evenements")
 if not dossier then

@@ -46,6 +46,12 @@ return table.freeze({
 	CINE_CLE_POSE = 1.3,             -- flash, la clé apparaît et tourne ; on la regarde
 	CINE_CLE_RETOUR = 0.8,           -- retour sur le joueur
 	DUREE_CINEMATIQUE_CLE = 4.8,     -- total (somme des quatre) : monstre figé et joueurs protégés
+	-- Cinématique « le monstre est là » au premier balai ramassé (client/CinematiqueMonstre), secondes
+	CINE_MONSTRE_ALLER = 0.8,        -- la caméra file vers la chambre du monstre
+	CINE_MONSTRE_APPROCHE = 1.5,     -- lente avancée vers son visage, les yeux rouges s'allument
+	CINE_MONSTRE_CRI = 1,            -- cri et secousse
+	CINE_MONSTRE_RETOUR = 0.7,       -- retour sur le joueur, puis « Il t'a entendu… »
+	DUREE_CINEMATIQUE_MONSTRE = 4,   -- total : monstre figé et joueurs protégés (CinematiqueFin)
 
 	-- Flèche vers la porte d'entrée quand on a la clé (client)
 	FLECHE_HAUTEUR = 3.6,            -- studs au-dessus du centre du personnage

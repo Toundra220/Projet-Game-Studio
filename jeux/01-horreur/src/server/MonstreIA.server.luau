@@ -30,6 +30,8 @@
 	          Il va voir avec l'imprécision de Perception.entendre. Le client ne peut pas en envoyer.
 	          Attributs lus par le client : Present (false tant qu'il est rangé), Etat, Allure, CibleId (UserId poursuivi, 0 sinon),
 	          Regard (Vector3 que la tête fixe, absent sinon).
+	          À l'apparition : workspace.CinematiqueFin (figé DUREE_CINEMATIQUE_MONSTRE s) et MonstreApparu (position de la
+	          tête, regard) aux joueurs en jeu : cinématique « le monstre est là » (client/CinematiqueMonstre).
 	Origine : ÉCRIT PAR CLAUDE
 	Auteur  : Romain Lesur
 	Date    : 2026-11-18 (refonte en modules : 2026-11-24 ; écoute et bruits de nettoyage, apparition au balai,
@@ -57,6 +59,7 @@ local Modes = require(Partage:WaitForChild("Modes"))
 
 -- RemoteEvents serveur -> client (MonstreVuJoueur : le client joue le cri et la secousse de détection)
 local Evenements = require(script.Parent:WaitForChild("Evenements"))
+local ReglagesPartages = require(Partage:WaitForChild("Reglages"))
 
 local monstre = workspace:WaitForChild("MonstreRodin")
 local humanoid = monstre:FindFirstChildOfClass("Humanoid")
@@ -175,6 +178,17 @@ local function apparaitre()
 	end)
 	debutApparition = os.clock()
 	monstre:SetAttribute("Present", true)
+	-- Cinématique « le monstre est là » (client/CinematiqueMonstre) : figé, personne n'est attrapé (enPause)
+	local fin = workspace:GetServerTimeNow() + ReglagesPartages.DUREE_CINEMATIQUE_MONSTRE
+	local actuelle = workspace:GetAttribute("CinematiqueFin")
+	workspace:SetAttribute("CinematiqueFin", if type(actuelle) == "number" then math.max(actuelle, fin) else fin)
+	local tete = monstre:FindFirstChild("Tete")
+	local position = if tete and tete:IsA("BasePart") then tete.Position else racine.Position + Vector3.new(0, 4, 0)
+	for _, j in Players:GetPlayers() do
+		if j:GetAttribute("EnJeu") == true then
+			Evenements.MonstreApparu:FireClient(j, position, monstre:GetPivot().LookVector)
+		end
+	end
 	if R.DEBUG then
 		print(("[Monstre] %.2f  apparition dans la chambre"):format(debutApparition))
 	end

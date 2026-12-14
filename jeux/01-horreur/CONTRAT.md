@@ -32,6 +32,7 @@
 | PartieTerminee | ce joueur | aucun | après le screamer quand il n'a plus de vie |
 | CleApparue | chaque joueur `EnJeu` | position de la clé (Vector3, vérifiée côté client) | la clé vient d'apparaître : cinématique `client/EffetCle` |
 | Victoire | chaque joueur `EnJeu` (victoire d'équipe) | durée de la partie (s), nom du mode, vies restantes | toutes les taches propres et un joueur ouvre `PorteEntree` (invite « Ouvrir la porte ») avec l'outil `CleManoir` EN MAIN ; écran jusqu'à `ChoixFin` ou DELAI_CHOIX_FIN, puis relance (`Respawn`) |
+| MonstreApparu | chaque joueur `EnJeu` | position de la tête (Vector3), regard (Vector3) | premier balai ramassé : le monstre apparaît dans sa chambre ; cinématique `client/CinematiqueMonstre` ; `CinematiqueFin` le fige DUREE_CINEMATIQUE_MONSTRE s |
 | PorteRefusee | le joueur qui a essayé | message (texte) | porte essayée sans la clé (« La porte est fermée à clé. ») ou clé pas en main (« Il te faut la clé en main. ») |
 | ChoixFin (client -> serveur) | — | « Rejouer » ou « Quitter » | accepté seulement d'un joueur sur l'écran de victoire ; Quitter = retour au lobby (TeleportAsync vers un serveur public), dans Studio = Rejouer |
 
