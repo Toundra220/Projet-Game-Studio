@@ -17,6 +17,7 @@ export type Mode = {
 	vitesseAppel: number,     -- studs/s pour s'y rendre (marche du joueur : 16)
 	vitesse: number,          -- multiplie TOUTES les vitesses du monstre (sprint du joueur : 32)
 	rayonRode: number,        -- studs : ses points de patrouille sont pris autour d'un joueur (0 = tout le manoir)
+	aideDerniereTache: boolean, -- flèche vers la dernière tache après Reglages.DELAI_AIDE_TACHE (Taches/AideDerniereTache)
 }
 
 local MODES: { [string]: Mode } = {
@@ -27,6 +28,7 @@ local MODES: { [string]: Mode } = {
 		vitesseAppel = 0,
 		vitesse = 1,
 		rayonRode = 0,
+		aideDerniereTache = false, -- Facile inchangé (à décider par Romain)
 	}),
 	Normal = table.freeze({
 		nom = "Normal",
@@ -35,6 +37,7 @@ local MODES: { [string]: Mode } = {
 		vitesseAppel = 9,
 		vitesse = 1,
 		rayonRode = 0,
+		aideDerniereTache = true,
 	}),
 	Difficile = table.freeze({
 		nom = "Difficile",
@@ -43,6 +46,7 @@ local MODES: { [string]: Mode } = {
 		vitesseAppel = 9,
 		vitesse = 1.15,               -- poursuite 24 -> 27,6 : le sprint (32) le sème encore
 		rayonRode = 100,              -- le manoir fait environ 300 studs de large
+		aideDerniereTache = true,
 	}),
 }
 

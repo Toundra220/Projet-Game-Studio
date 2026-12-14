@@ -5,9 +5,11 @@
 	          ou le mur autour d'elle et un contour discret (Highlight, caché par les murs).
 	          Nettoyée (tag retiré) : halo et contour s'éteignent en fondu ; remise à zéro (tag revenu) : ils
 	          reviennent. Couleurs et forces : Shared/Taches/ReglagesTaches.VISIBILITE.
+	          Aide (Normal, Difficile) : quand le serveur pose workspace.PositionDerniereTache, flèche dorée
+	          vers la dernière tache (Interface/FlecheGuide) ; elle disparaît quand l'attribut est retiré.
 	Origine : ÉCRIT PAR CLAUDE
 	Auteur  : Romain Lesur
-	Date    : 2026-12-14
+	Date    : 2026-12-14 (modifié : 2026-12-14, flèche d'aide vers la dernière tache)
 ]]
 
 local CollectionService = game:GetService("CollectionService")
@@ -71,3 +73,31 @@ CollectionService:GetInstanceRemovedSignal(TAG):Connect(retirer)
 for _, tache in CollectionService:GetTagged(TAG) do
 	ajouter(tache)
 end
+
+-- ===== Aide : flèche vers la dernière tache, décidée par le serveur (Taches/AideDerniereTache) =====
+local Players = game:GetService("Players")
+local FlecheGuide = require(script.Parent.Parent:WaitForChild("Interface"):WaitForChild("FlecheGuide") :: ModuleScript) :: any
+local Notification = require(script.Parent.Parent:WaitForChild("Outils"):WaitForChild("Notification") :: ModuleScript) :: any
+local joueur = Players.LocalPlayer
+local aideAffichee = false
+
+local function derniereTache(): Vector3?
+	local p = workspace:GetAttribute("PositionDerniereTache")
+	return if typeof(p) == "Vector3" then p else nil
+end
+local function surAide()
+	local active = derniereTache() ~= nil and joueur:GetAttribute("EnJeu") == true
+	if active and not aideAffichee then
+		aideAffichee = true
+		FlecheGuide.viser(derniereTache, "Dernière tache")
+		Notification.afficher("Il reste une tache : suis la flèche.", 4)
+	elseif not active and aideAffichee then
+		aideAffichee = false
+		if joueur:GetAttribute("Cle") ~= true then -- ne pas couper la flèche de la porte (EffetCle)
+			FlecheGuide.viser(nil)
+		end
+	end
+end
+workspace:GetAttributeChangedSignal("PositionDerniereTache"):Connect(surAide)
+joueur:GetAttributeChangedSignal("EnJeu"):Connect(surAide)
+surAide()
