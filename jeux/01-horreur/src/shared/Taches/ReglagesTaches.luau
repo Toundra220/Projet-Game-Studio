@@ -69,6 +69,18 @@ return table.freeze({
 		Mur = table.freeze({ couleur = Color3.fromRGB(110, 255, 80), lumiere = 1.2, portee = 10, contour = 0.65 }),
 	}), -- lumiere = Brightness, portee = studs, contour = transparence du contour (1 = invisible)
 
+	-- Aspect plus doux (client/Taches/AspectTaches, visuel seulement). Sol : anneaux du centre vers le bord,
+	-- chacun plus transparent et un peu plus bas que le précédent (les morceaux d'un même anneau ont le même
+	-- aspect : pas de scintillement là où ils se chevauchent). Mur : slime translucide et brillant.
+	ASPECT = table.freeze({
+		SOL_TRANSPARENCES = table.freeze({ 0, 0.2, 0.36, 0.52 }), -- du centre au bord ; centre opaque : le contour (Highlight) ignore les parties transparentes
+		SOL_MARCHE = 0.006,       -- studs entre deux anneaux (le centre au-dessus)
+		SOL_REFLECTANCE = 0.06,   -- un peu mouillé
+		MUR_TRANSPARENCE = 0.12,  -- corps du slime
+		MUR_TRANSPARENCE_FINE = 0.3, -- reflets, éclats, gouttes, flaque
+		MUR_REFLECTANCE = 0.12,
+	}),
+
 	TYPES = table.freeze(TYPES),
 	obtenirType = obtenirType,
 	multiplicateurDe = multiplicateurDe,
