@@ -37,15 +37,14 @@ local Sons = {
 	-- Cinématique de la clé (2026-12-14). À REMPLIR par Romain : son court et mystérieux (< 2 s)
 	APPARITION_CLE = nil, -- "rbxassetid://A_REMPLIR"
 
-	-- Cinématique d'arrivée (2026-12-14). À REMPLIR par Romain : grincement de la porte d'entrée qui s'ouvre (1 à 2 s)
-	PORTE_ARRIVEE = nil, -- "rbxassetid://A_REMPLIR"
-	-- Suite de la cinématique d'arrivée (décor extérieur, 2026-12-14). À REMPLIR par Romain :
-	CORBEAU = nil, -- "rbxassetid://A_REMPLIR" un cri de corbeau lointain (1 à 2 s)
-	PAS_GRAVIER = nil, -- "rbxassetid://A_REMPLIR" pas lents sur du gravier (boucle de 2 s environ)
-	NOTE_GRAVE = nil, -- "rbxassetid://A_REMPLIR" note grave tenue, inquiétante (2 à 3 s)
-	PORTE_CLAQUE = nil, -- "rbxassetid://A_REMPLIR" porte massive qui claque, bruit sourd (1 s)
-	TONNERRE = nil, -- "rbxassetid://A_REMPLIR" tonnerre lointain qui roule (2 à 4 s)
-	PLUIE = nil, -- "rbxassetid://A_REMPLIR" pluie fine (boucle)
+	-- Cinématique d'arrivée (2026-12-14). Générés avec ElevenLabs et uploadés le 2026-12-14 (outils/audio-prompts.json)
+	PORTE_ARRIVEE = "rbxassetid://129174327763231", -- porte_arrivee
+	CORBEAU = "rbxassetid://133059759394885", -- corbeau
+	PAS_GRAVIER = "rbxassetid://137766826302622", -- pas_gravier, boucle
+	NOTE_GRAVE = "rbxassetid://87970763865229", -- note_grave
+	PORTE_CLAQUE = "rbxassetid://97574673305981", -- porte_claque
+	TONNERRE = "rbxassetid://79603098912814", -- tonnerre
+	PLUIE = "rbxassetid://120537123663182", -- pluie, boucle
 
 	-- Lobby (petit manoir, 2026-12-14). À REMPLIR par Romain : boucles discrètes, jouées bas et en 3D
 	GOUTTE_SLIME = nil, -- "rbxassetid://A_REMPLIR" « ploc » très court d'une goutte de slime qui touche le sol (lot 8)
