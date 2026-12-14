@@ -36,6 +36,9 @@ local Sons = {
 
 	-- Cinématique de la clé (2026-12-14). À REMPLIR par Romain : son court et mystérieux (< 2 s)
 	APPARITION_CLE = nil, -- "rbxassetid://A_REMPLIR"
+
+	-- Cinématique d'arrivée (2026-12-14). À REMPLIR par Romain : grincement de la porte d'entrée qui s'ouvre (1 à 2 s)
+	PORTE_ARRIVEE = nil, -- "rbxassetid://A_REMPLIR"
 }
 
 return Sons

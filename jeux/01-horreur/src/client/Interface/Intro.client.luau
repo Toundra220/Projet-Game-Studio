@@ -4,6 +4,8 @@
 	          Tant que le serveur n'a pas posé « DansLeManoir » (LobbyZones), seule l'ambiance de nuit
 	          de la cour est appliquée, localement. Ensuite :
 	          1. Écran titre : caméra lente dans le hall du manoir, titre « Nettoyer les tâches », bouton « Commencer ».
+	          1 bis. Cinématique d'arrivée (5 à 6 s, bouton « Passer ») : façade de nuit, travelling vers la porte
+	             d'entrée, grincement, fondu au noir. Sautée si « mouvement réduit » est activé.
 	          2. Tutoriel en fiches (parchemin, une capture du jeu par étape) : Précédent / Suivant / Jouer,
 	             et « Passer » pour qui connaît déjà.
 	          3. « Jouer » : rend la caméra et le personnage, réaffiche le HUD, envoie CommencerPartie
@@ -14,18 +16,20 @@
 	          Souris, tactile (Activated), clavier (Entrée, flèches) et manette (sélection auto, A).
 	Origine : ÉCRIT PAR CLAUDE
 	Auteur  : Romain Lesur
-	Date    : 2026-12-10
+	Date    : 2026-12-10 (modifié : 2026-12-14, cinématique d'arrivée)
 ]]
 
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
 local Reglages = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Reglages"))
 local E = require(script.Parent:WaitForChild("ElementsInterface"))
+local Lecteur = require(script.Parent.Parent:WaitForChild("Audio"):WaitForChild("Lecteur") :: ModuleScript) :: any
 
 local joueur = Players.LocalPlayer
 
@@ -69,6 +73,23 @@ local CIBLE_CAMERA = Vector3.new(199.5, 12, 100)
 local CAMERA_DEPART = Vector3.new(172, 18, 188)
 local CAMERA_FIN = Vector3.new(227, 15, 188)
 local DUREE_TRAVELLING = 40 -- secondes pour un aller ; puis retour (aller-retour sans fin)
+
+-- Cinématique d'arrivée (après « Commencer », avant le tutoriel ; le chrono ne part qu'au « Jouer »).
+-- La porte d'entrée est à (199.5, 10, 223), la cour du côté +Z. Les tableaux des meilleurs temps
+-- (29 studs de haut, z = 231) cachent la porte : le travelling s'arrête avant eux, dans le noir.
+-- Si on les déplace, finir le dernier plan devant la porte (ex. a = (199.5, 10, 238), vise = (199.5, 10, 223)).
+type Plan = { de: Vector3, a: Vector3, vise: Vector3, duree: number }
+local PLANS_ARRIVEE: { Plan } = {
+	-- vue large de la façade depuis le coin de la cour
+	{ de = Vector3.new(140, 44, 335), a = Vector3.new(165, 36, 305), vise = Vector3.new(199.5, 22, 223), duree = 2.4 },
+	-- travelling vers la porte d'entrée
+	{ de = Vector3.new(199.5, 40, 320), a = Vector3.new(199.5, 30, 262), vise = Vector3.new(199.5, 16, 223), duree = 2.8 },
+}
+local FONDU_ARRIVEE = 0.7 -- noir sur la fin du dernier plan (ou après « Passer »), puis le hall et le tutoriel
+-- Clair de lune local pendant les plans extérieurs (la nuit seule est noire avec l'éclairage du manoir)
+local LUNE = { ClockTime = 0, Brightness = 2, OutdoorAmbient = Color3.fromRGB(95, 105, 150) }
+local SON_VENT_ARRIVEE = "VENT_1" -- clés de Shared/Sons
+local SON_PORTE_ARRIVEE = "PORTE_ARRIVEE" -- à fournir (nil dans Sons : rien n'est joué)
 
 -- ===== Dans la cour : nuit et brume, pour ce joueur seulement =====
 if joueur:GetAttribute("DansLeManoir") ~= true then
@@ -303,6 +324,34 @@ passer.TextScaled = true
 E.limiterTexte(passer, 14, 26)
 passer.Parent = tuto
 
+-- ----- 1 bis. Cinématique d'arrivée : bandes noires, voile du fondu, « Passer » -----
+local arrivee = Instance.new("Frame")
+arrivee.Name = "Arrivee"
+arrivee.Size = UDim2.fromScale(1, 1)
+arrivee.BackgroundTransparency = 1
+arrivee.Visible = false
+arrivee.Parent = racine
+local function bandeArrivee(nom: string, ancre: number): Frame
+	local f = Instance.new("Frame")
+	f.Name = nom
+	f.AnchorPoint = Vector2.new(0, ancre)
+	f.Position = UDim2.fromScale(0, ancre)
+	f.Size = UDim2.fromScale(1, 0)
+	f.BackgroundColor3 = E.NOIR
+	f.BorderSizePixel = 0
+	f.Parent = arrivee
+	return f
+end
+local bandeHaut = bandeArrivee("Haut", 0)
+local bandeBas = bandeArrivee("Bas", 1)
+local voile = bandeArrivee("Voile", 0)
+voile.Size = UDim2.fromScale(1, 1)
+voile.BackgroundTransparency = 1
+local passerArrivee = passer:Clone()
+passerArrivee.Position = UDim2.fromScale(0.97, 0.13) -- sous la bande du haut
+passerArrivee.ZIndex = 2
+passerArrivee.Parent = arrivee
+
 ecran.Parent = joueur:WaitForChild("PlayerGui")
 
 -- ===== Pendant le lobby : caméra, commandes, autres écrans =====
@@ -329,6 +378,7 @@ local connexionNouveaux = joueur.PlayerGui.ChildAdded:Connect(function(g)
 end)
 
 local debutTravelling = os.clock()
+local cameraArrivee: (() -> CFrame)? = nil -- vrai pendant la cinématique d'arrivée
 RunService:BindToRenderStep("LobbyCamera", Enum.RenderPriority.Camera.Value + 1, function()
 	-- aller-retour doux (cosinus) entre les deux points, toujours tourné vers le fond du hall
 	local t = (os.clock() - debutTravelling) / DUREE_TRAVELLING
@@ -341,7 +391,7 @@ RunService:BindToRenderStep("LobbyCamera", Enum.RenderPriority.Camera.Value + 1,
 	local alpha = if GuiService.ReducedMotionEnabled then 0.5 else (1 - math.cos(t * math.pi)) / 2
 	local position = CAMERA_DEPART:Lerp(CAMERA_FIN, alpha)
 	camera.CameraType = Enum.CameraType.Scriptable -- Roblox remet Custom à l'apparition du personnage
-	camera.CFrame = CFrame.lookAt(position, CIBLE_CAMERA)
+	camera.CFrame = if cameraArrivee then cameraArrivee() else CFrame.lookAt(position, CIBLE_CAMERA)
 end)
 
 -- ===== Navigation =====
@@ -411,6 +461,115 @@ local function jouer()
 	fondu:Play()
 end
 
+local function ouvrirTutoriel()
+	titre.Visible = false
+	tuto.Visible = true
+	afficherEtape(1)
+	selectionner(boutonSuivant)
+end
+
+-- Cinématique d'arrivée, puis le tutoriel. Une seule fois ; « Passer » coupe vers le fondu au noir.
+local arriveeLancee = false
+local function lancerArrivee()
+	if arriveeLancee or fini then
+		return
+	end
+	arriveeLancee = true
+	titre.Visible = false
+	if GuiService.ReducedMotionEnabled then
+		ouvrirTutoriel()
+		return
+	end
+
+	-- nuit et brume de la cour pendant les plans extérieurs, rendues avant le hall
+	local Lighting = game:GetService("Lighting")
+	local atmosphere = Lighting:FindFirstChildOfClass("Atmosphere")
+	local densite, couleur = atmosphere and atmosphere.Density, atmosphere and atmosphere.Color
+	local lumiere: any = Lighting -- accès par nom de propriété
+	local avant: { [string]: any } = {}
+	for propriete, valeur in LUNE do
+		avant[propriete] = lumiere[propriete]
+		lumiere[propriete] = valeur
+	end
+	if atmosphere then
+		atmosphere.Density = 0.38
+		atmosphere.Color = Color3.fromRGB(70, 78, 96)
+	end
+	local vent = Lecteur.creer(SON_VENT_ARRIVEE, Lecteur.Effets, SoundService)
+	if vent then
+		vent:Play()
+	end
+
+	local bandes = TweenInfo.new(0.4, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+	arrivee.Visible = true
+	TweenService:Create(bandeHaut, bandes, { Size = UDim2.fromScale(1, 0.11) }):Play()
+	TweenService:Create(bandeBas, bandes, { Size = UDim2.fromScale(1, 0.11) }):Play()
+	selectionner(passerArrivee)
+
+	local debut = os.clock()
+	local total = 0
+	for _, plan in PLANS_ARRIVEE do
+		total += plan.duree
+	end
+	cameraArrivee = function(): CFrame
+		local t = os.clock() - debut
+		for i, plan in PLANS_ARRIVEE do
+			if t <= plan.duree or i == #PLANS_ARRIVEE then
+				local alpha = math.clamp(t / plan.duree, 0, 1)
+				alpha = (1 - math.cos(alpha * math.pi)) / 2 -- départ et arrivée en douceur
+				return CFrame.lookAt(plan.de:Lerp(plan.a, alpha), plan.vise)
+			end
+			t -= plan.duree
+		end
+		return CFrame.identity -- jamais atteint (liste non vide)
+	end
+
+	local termine = false
+	local function finir()
+		if termine then
+			return
+		end
+		termine = true
+		passerArrivee.Visible = false
+		local porte = Lecteur.creer(SON_PORTE_ARRIVEE, Lecteur.Effets, SoundService)
+		if porte then
+			porte.Ended:Once(function()
+				porte:Destroy()
+			end)
+			porte:Play()
+		end
+		local noir = TweenService:Create(voile, TweenInfo.new(FONDU_ARRIVEE, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { BackgroundTransparency = 0 })
+		noir:Play()
+		noir.Completed:Wait()
+		-- dans le noir : retour au hall, lumière du manoir, fin du vent
+		cameraArrivee = nil
+		for propriete, valeur in avant do
+			lumiere[propriete] = valeur
+		end
+		if atmosphere then
+			atmosphere.Density = densite :: number
+			atmosphere.Color = couleur :: Color3
+		end
+		if vent then
+			TweenService:Create(vent, TweenInfo.new(0.6), { Volume = 0 }):Play()
+			task.delay(0.6, function()
+				vent:Destroy()
+			end)
+		end
+		bandeHaut.Size = UDim2.fromScale(1, 0)
+		bandeBas.Size = UDim2.fromScale(1, 0)
+		ouvrirTutoriel()
+		local jour = TweenService:Create(voile, TweenInfo.new(0.5), { BackgroundTransparency = 1 })
+		jour:Play()
+		jour.Completed:Wait()
+		arrivee.Visible = false
+	end
+	passerArrivee.Activated:Once(function()
+		task.spawn(finir)
+	end)
+	task.delay(math.max(total - FONDU_ARRIVEE, 0), finir)
+end
+
 local function suivant()
 	if etape >= #ETAPES then
 		jouer()
@@ -419,15 +578,7 @@ local function suivant()
 	end
 end
 
-boutonCommencer.Activated:Connect(function()
-	if tuto.Visible or fini then
-		return
-	end
-	titre.Visible = false
-	tuto.Visible = true
-	afficherEtape(1)
-	selectionner(boutonSuivant)
-end)
+boutonCommencer.Activated:Connect(lancerArrivee)
 boutonSuivant.Activated:Connect(suivant)
 boutonPrecedent.Activated:Connect(function()
 	afficherEtape(etape - 1)
@@ -443,9 +594,7 @@ UserInputService.InputBegan:Connect(function(entree, traite)
 	local touche = entree.KeyCode
 	if not tuto.Visible then
 		if touche == Enum.KeyCode.Return or touche == Enum.KeyCode.KeypadEnter then
-			titre.Visible = false
-			tuto.Visible = true
-			afficherEtape(1)
+			lancerArrivee()
 		end
 	elseif touche == Enum.KeyCode.Return or touche == Enum.KeyCode.KeypadEnter or touche == Enum.KeyCode.Right then
 		suivant()
