@@ -2,7 +2,7 @@
 --[[
 	Rôle    : ramassage / achat des outils côté joueur.
 	          - cherche toutes les 0,1 s l'objet « Ramassable » regardé (DetecteurVisibilite) ;
-	          - le met en surbrillance avec un texte (« [E] Ramasser le balai ») ;
+	          - le met en surbrillance avec un texte (« [E] Prendre le balai ») ;
 	          - touche E / bouton X / bouton tactile (seulement quand une cible existe) ;
 	          - affiche les messages renvoyés par le serveur (RetourOutil).
 	          Le client ne décide rien : il demande, le serveur vérifie tout.
@@ -80,7 +80,7 @@ local function construireTexte(cible: Instance): string
 	if not definition then
 		return ""
 	end
-	local verbe = if definition.payant then "Acheter " else "Ramasser "
+	local verbe = if definition.payant then "Acheter " else "Prendre "
 	local suffixe = if definition.payant then " (Robux)" else ""
 	return nomTouche() .. " " .. verbe .. definition.article .. suffixe
 end

@@ -33,10 +33,10 @@ local function creer()
 	copie:PivotTo(CFrame.new(point.Position + Vector3.yAxis * Reglages.HAUTEUR_CLE) * modele:GetPivot().Rotation)
 
 	local invite = Instance.new("ProximityPrompt")
-	invite.ActionText = "Ramasser"
+	invite.ActionText = "Prendre la clé"
 	invite.ObjectText = "Clé du manoir"
 	invite.MaxActivationDistance = Reglages.DISTANCE_CLE
-	invite.RequiresLineOfSight = false
+	invite.RequiresLineOfSight = true -- pas à travers les murs
 	invite.Parent = copie.PrimaryPart
 	invite.Triggered:Connect(function(joueur)
 		local racine = joueur.Character and joueur.Character:FindFirstChild("HumanoidRootPart")

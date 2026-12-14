@@ -5,7 +5,7 @@
 	          Tout est local : les autres joueurs ne voient rien. Le repère disparaît dès que le joueur
 	          a le balai (Backpack ou main) et revient s'il le perd. Il est séparé de la surbrillance
 	          d'AffichageCible (« SurbrillanceOutil », mode Occluded) qu'il ne touche pas.
-	          Le texte se cache quand le joueur est tout près : « [E] Ramasser le balai » prend le relais.
+	          Le texte se cache quand le joueur est tout près : « [E] Prendre le balai » prend le relais.
 	          Le client ne décide rien : le ramassage reste vérifié par le serveur.
 	Origine : ÉCRIT PAR CLAUDE
 	Auteur  : Romain Lesur

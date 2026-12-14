@@ -113,7 +113,7 @@ local function equiper(tool: Tool)
 			end
 
 			if cible then
-				affichage.afficher(cible, "Maintenir clic : " .. def.verbeUtilisation
+				affichage.afficher(cible, "Maintenir le clic : nettoyer la tache"
 					.. " (" .. pourcentage(cible) .. " %)")
 			else
 				affichage.masquer()

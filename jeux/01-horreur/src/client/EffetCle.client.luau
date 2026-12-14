@@ -174,7 +174,7 @@ voile.Parent = ecran
 ecran.Parent = joueur:WaitForChild("PlayerGui")
 
 local function celebrer()
-	Notification.afficher("Tu as la clé ! Rejoindre la porte d'entrée.", 5)
+	Notification.afficher("Tu as la clé ! Rejoins la porte d'entrée.", 5)
 	carillon(SoundService, ARPEGE_PRISE, 0.7)
 
 	-- un seul voile doux (pas un flash répété), supprimé si le joueur réduit les effets

@@ -49,7 +49,7 @@ local ETAPES: { Etape } = {
 	},
 	{
 		titre = "Nettoie-les toutes",
-		texte = "Vise une tache et garde le clic enfoncé (ou le doigt sur l'écran). Le compteur en haut à droite va jusqu'à 10.",
+		texte = "Vise une tache et garde le clic enfoncé (ou le doigt sur l'écran). Le compteur en haut à droite va jusqu'à 10. L'aspirateur nettoie deux fois plus vite que le balai.",
 		image = "rbxassetid://73017233638163", -- assets/tuto
 	},
 	{

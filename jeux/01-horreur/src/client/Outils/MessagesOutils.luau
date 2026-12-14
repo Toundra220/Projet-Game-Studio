@@ -14,7 +14,7 @@ local Partage = ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Outils")
 local Types = require(Partage:WaitForChild("Types"))
 
 local MESSAGES: { [string]: string } = table.freeze({
-	ramasse = "Tu as ramassé %s.",
+	ramasse = "Tu as pris %s.",
 	achete = "Merci ! Tu as maintenant %s.",
 	achat_propose = "",
 	achat_annule = "Achat annulé.",

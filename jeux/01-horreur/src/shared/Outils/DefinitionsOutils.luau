@@ -73,8 +73,8 @@ local Definitions: { [string]: Types.DefinitionOutil } = {
 		animation = "Aspiration",
 		verbeUtilisation = "Aspirer",
 		tagCible = "Nettoyable",
-		dureeUtilisation = 2.5,
-		vitesseNettoyage = 1.6, -- 4 s / 2,5 s : même rapport qu'avant entre les deux outils
+		dureeUtilisation = 2,
+		vitesseNettoyage = 2,   -- deux fois plus vite que le balai (annoncé dans le tutoriel, Intro)
 		porteeUtilisation = 7,
 		bruit = table.freeze({ portee = 45, periode = 1 }),
 		-- Le modèle a la tête (brosse, roues) vers -Y et la poignée vers +Y : sans rotation, la tête

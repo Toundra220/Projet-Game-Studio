@@ -107,7 +107,7 @@ function Nettoyage.nouveau(evenements: Evenements): Types.StrategieUtilisation
 		if dureeCible ~= nil and dureeCible > 0 then
 			duree = dureeCible
 		end
-		-- Un outil plus rapide fait avancer la progression plus vite (aspirateur : x1,6)
+		-- Un outil plus rapide fait avancer la progression plus vite (aspirateur : x2)
 		local vitesse = math.max(definition.vitesseNettoyage, VITESSE_MIN)
 
 		local actuelle = nombreAttribut(cible, Reglages.ATTRIBUT_PROGRESSION) or 0

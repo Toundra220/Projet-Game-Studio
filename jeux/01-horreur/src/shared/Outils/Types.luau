@@ -23,7 +23,7 @@ export type DefinitionOutil = {
 	verbeUtilisation: string,    -- "Balayer", "Aspirer"
 	tagCible: string,            -- "Nettoyable"
 	dureeUtilisation: number,    -- secondes pour nettoyer une cible qui n'a pas de durée propre (attribut DureeNettoyage)
-	vitesseNettoyage: number,    -- 1 = comme le balai ; 1,6 = 1,6 fois plus vite. Divise la DureeNettoyage de la cible
+	vitesseNettoyage: number,    -- 1 = comme le balai ; 2 = deux fois plus vite. Divise la DureeNettoyage de la cible
 	porteeUtilisation: number,   -- studs
 	bruit: Bruit?,               -- bruit envoyé au monstre pendant l'utilisation (nil = silencieux)
 	prise: CFrame?,              -- Tool.Grip : comment la main tient l'objet (nil = prise par défaut)
