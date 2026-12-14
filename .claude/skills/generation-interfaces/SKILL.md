@@ -20,6 +20,34 @@ description: >
 Le livrable est **un prompt**, pas une image : aucun appel d'API, aucune clé. Suivre les étapes
 dans l'ordre. Si l'écran voulu, le type de prompt ou l'IA visée manquent, le demander.
 
+**Règle d'or : le prompt doit être précis au maximum.** L'IA visée (Nano Banana / Gemini, Claude
+Design…) ne voit ni le dépôt ni le coffre et ne devine rien : tout ce qui n'est pas écrit sera
+inventé, donc faux. Un prompt court ou vague est un prompt raté ; voir la checklist de précision
+(étape 3) avant de rendre quoi que ce soit.
+
+## 0. Relire d'abord les styles validés (obligatoire, avant tout le reste)
+
+Les styles validés du coffre (`06-Styles-valides/`) sont **ce qui est repris dans Roblox** : c'est la
+source de vérité visuelle. Avant d'écrire un seul mot du prompt :
+
+1. Lire `06-Styles-valides/DA-Manoir.md` en entier (phrase de DA, palette, matières, planches de
+   prompts déjà validées, section « Ce qui marche »), ainsi que `07-Methode/Regles-de-prompt.md`.
+2. **Ouvrir réellement les images** citées par la fiche, pas seulement les lister : références
+   (`da-mobilier-manoir`, `portrait-toile`), captures Studio validées (`spawn-corrige`,
+   `couloir-rdc`, `porte-entree`, `salle-de-vie`, `chambre1-plafond`, `chambre2`, `salle-de-jeux2`,
+   `stockage-rdc-outils`, `stockage-etage`, `portrait`) et le monstre (`monstrev1`) si l'écran le
+   montre. Noter pour chacune les couleurs, matières, usure, éclairage et ornements visibles.
+3. Choisir les images pertinentes pour l'écran demandé et les **joindre** au prompt.
+4. Dans la réponse, citer les fiches et images relues. Si elles n'ont pas pu être ouvertes, le dire
+   et ne pas prétendre s'en être servi.
+
+**Copier est autorisé et même conseillé** : réutiliser tel quel un élément validé (cadre de portrait,
+toile, bois sombre, or terni, papier peint bordeaux passé, forme d'un meuble, style du monstre…)
+évite de réinventer la DA. Mais **chaque élément copié est ré-habillé avec la touche de la DA du
+manoir** (hand-painted semi-réaliste, poussière, toiles d'araignée, bordeaux passé, bois sombre, or
+terni, usure XVIIIe) : on adapte à l'interface (lisibilité, découpe, 9-slice), on ne colle pas une
+image hors contexte. Écrire dans le prompt ce qui est repris et ce qui est adapté.
+
 ## 1. La direction artistique du jeu en cours (dépôt)
 
 1. **Identifier le jeu** : celui de la demande, sinon `jeux/`, la fin de `JOURNAL.md` et
@@ -66,6 +94,47 @@ et la liste de ce qui est interdit. Aucun adjectif vague (« beau », « stylé 
 description, pour que l'IA génératrice sorte un contenu fiable et reproductible. Vaut aussi pour
 les planches d'objets destinés à un modèle 3D (vues face, profil, trois quarts, fond uni).
 
+### Checklist de précision (tout doit figurer dans le prompt final)
+
+Parcourir chaque ligne ; une ligne sans réponse = soit la compléter à partir des styles validés ou
+du code, soit la poser en question à Romain, soit la marquer `(non vérifié)`. Jamais l'omettre.
+
+1. **Support et dimensions** : type de livrable (maquette ou planche), ratio, résolution de sortie
+   en pixels, orientation, taille d'affichage réelle en jeu, zones de sécurité (bords, encoche,
+   joystick et saut en bas).
+2. **Composition et cadrage** : vue (face, 3/4, dessus), distance, cadrage, grille ou
+   alignement, position de chaque élément (en % de l'écran ou en zones), marges, ordre de lecture,
+   hiérarchie (ce qui est le plus gros, le plus contrasté, le premier regardé).
+3. **Éléments un par un** : pour chacun, nom, forme, proportions, taille relative, position,
+   ornements, rôle en jeu. Pas de « etc. », pas de « des éléments décoratifs ».
+4. **Palette exacte** : une couleur en hexadécimal par rôle et par partie (fond, cadre, ornement,
+   texte, contour, ombre, états), reprise de la DA validée ou du code. Aucun « sombre »,
+   « rouge » ou « doré » seul.
+5. **Matériaux et textures** : matière de chaque partie (bois sombre veiné, or terni patiné,
+   papier peint bordeaux passé écaillé, tissu, métal rouillé…), grain, usure, poussière, toiles
+   d'araignée, fissures : où, combien, quelle intensité.
+6. **Typographie** : famille ou style de police (empattements, gothique, manuscrite…), graisse,
+   casse, taille relative, couleur hex, contour ou ombre, alignement, espacement. Textes visibles
+   **exacts**, entre guillemets, en français. Ou « aucun texte » pour une planche.
+7. **Éclairage et profondeur** : direction, couleur et intensité de la lumière, ombres portées,
+   lueur (bougie, lampe), vignettage, contours (épaisseur en px, couleur), relief des boutons.
+8. **États et variantes** : normal / survol / appuyé / désactivé / sélectionné, plein / vide,
+   allumé / éteint, variantes de taille ; chaque état décrit (ce qui change, et ce qui ne change pas).
+9. **Contraintes techniques** : fond uni de découpe (couleur absente de la palette), éléments
+   espacés, même échelle et même lumière, 9-slice (ornements aux coins seulement, bords droits,
+   centre uni), icônes lisibles à 32 px, aucune ombre ni lueur qui déborde sur le fond.
+10. **Exclusions explicites** : liste de ce qui est interdit (texte parasite, logo, filigrane,
+    personnages réels, copie d'un jeu ou kit existant, style cartoon / néon / futuriste, couleurs
+    hors palette, perspective déformée, éléments collés ou coupés par le bord).
+11. **Références jointes** : pour chaque image jointe, dire à quoi elle sert (« style des
+    matières », « forme du cadre », « ambiance de lumière ») et ce qu'il ne faut **pas** en
+    reprendre.
+12. **Cohérence entre écrans** : même palette, mêmes matières, mêmes polices et même épaisseur de
+    contour que les écrans et assets déjà faits (`assets/interface/`, code d'interface).
+
+Relire le prompt final avec cette liste, comme un testeur : si deux IA différentes pouvaient le lire
+et sortir deux images très différentes, il n'est pas encore assez précis.
+
 ### A. Maquette d'écran
 
 ```text
@@ -107,7 +176,9 @@ Original design: do not copy any existing game or UI kit.
 
 1. Le prompt dans un bloc de code, prêt à copier.
 2. Les images à joindre (chemins complets) : validées ou captures du jeu, jamais de référence tierce.
-3. En une ou deux lignes : ce qui vient d'un style validé, ce qui est supposé `(non vérifié)`.
+3. En une ou deux lignes : ce qui vient d'un style validé (fiches et images relues, éléments
+   copiés puis ré-habillés à la DA du manoir), ce qui est supposé `(non vérifié)`.
+4. Si une ligne de la checklist de précision a été laissée en question, la lister en tête de réponse.
 
 Après génération (à dire à l'utilisateur) : détourer et découper la planche en PNG séparés, régler
 `ScaleType = Enum.ScaleType.Slice` et `SliceCenter` sur les panneaux, tester sur un écran de
