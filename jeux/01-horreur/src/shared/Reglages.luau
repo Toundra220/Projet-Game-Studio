@@ -59,17 +59,17 @@ return table.freeze({
 	-- Éclairage du manoir (client, appliqué en entrant dans le manoir ; la cour garde le sien).
 	-- Réglé le 2026-12-14 d'après 06-Styles-valides (salle de vie, couloir) : halos chauds, coins noirs, teinte froide.
 	ECLAIRAGE_MANOIR = table.freeze({
-		Brightness = 1,
-		Ambient = Color3.fromRGB(72, 62, 70),
-		OutdoorAmbient = Color3.fromRGB(55, 58, 78),
+		Brightness = 1.8,                          -- 1 avant le 14/12 (trop sombre, retour de Romain)
+		Ambient = Color3.fromRGB(105, 92, 100),    -- (72, 62, 70) avant
+		OutdoorAmbient = Color3.fromRGB(80, 84, 105), -- (55, 58, 78) avant
 		EnvironmentDiffuseScale = 0.5,
 		EnvironmentSpecularScale = 0.4,
-		ExposureCompensation = -0.15,
+		ExposureCompensation = 0.2,               -- -0.15 avant
 	}),
 	CORRECTION_MANOIR = table.freeze({ -- ColorCorrectionEffect
-		Contrast = 0.15,
+		Contrast = 0.1,     -- 0.15 avant
 		Saturation = -0.2,
-		Brightness = -0.03,
+		Brightness = 0.02,  -- -0.03 avant
 		TintColor = Color3.fromRGB(242, 238, 255),
 	}),
 
