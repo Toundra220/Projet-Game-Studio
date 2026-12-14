@@ -29,7 +29,7 @@ return table.freeze({
 	DUREE_OUVERTURE_PORTE = 1.4,     -- s : la porte tourne sur sa charnière avant l'écran de victoire
 	ANGLE_PORTE = 80,                -- degrés d'ouverture
 	DELAI_AIDE_TACHE = 90,           -- s avec une seule tache restante avant la flèche d'aide (Normal, Difficile)
-	DELAI_CHOIX_FIN = 60,            -- s sans clic sur Rejouer / Quitter : on rejoue tout seul
+	DELAI_RETOUR_LOBBY = 20,         -- s d'écran de félicitations sans clic avant le retour au lobby automatique
 
 	-- Cour d'attente (zones devant le manoir)
 	LOBBY_MAX_JOUEURS = 4,           -- joueurs par cercle

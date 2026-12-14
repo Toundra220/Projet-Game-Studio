@@ -3,7 +3,7 @@
 	Rôle    : écran de fin (plus aucune vie) : noir avec un voile bordeaux, le message
 	          Reglages.MESSAGE_GAME_OVER, trois bougies éteintes et une ligne qui annonce la relance.
 	          Il ne décide rien : la séquence screamer (Client/Screamer, agent B3) l'affiche à la
-	          réception de PartieTerminee et le masque au Respawn suivant.
+	          réception de PartieTerminee et le masque au Respawn suivant (le serveur renvoie alors au lobby).
 	          Utilisation :
 	            EcranFin.afficher()
 	            EcranFin.masquer(Reglages.DUREE_FONDU_SORTIE)
@@ -18,7 +18,7 @@ local Reglages = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("
 local E = require(script.Parent:WaitForChild("ElementsInterface"))
 
 local DISPLAY_ORDER = 110 -- au dessus de l'écran noir (100)
-local TEXTE_RELANCE = "Le manoir se remet en ordre... tout recommence."
+local TEXTE_RELANCE = "Retour au lobby..."
 
 local EcranFin = {}
 

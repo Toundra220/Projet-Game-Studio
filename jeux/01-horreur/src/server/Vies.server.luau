@@ -8,15 +8,18 @@
 	          Prise (t = envoi de JoueurAttrape) : -1 vie, joueur figé (racine ancrée, pas de mort du Humanoid :
 	          il garde ses outils). S'il reste des vies : t + DUREE_SCREAMER + DELAI_TELEPORTATION, téléporté au
 	          SpawnLocation ; t + DUREE_SCREAMER + DUREE_ECRAN_NOIR, il reprend la main (Respawn).
-	          À 0 vie : PartieTerminee à t + DUREE_SCREAMER, puis à la fin de DUREE_GAME_OVER : 3 vies, taches
-	          remises à zéro (ServerStorage.ReinitialiserTaches), Respawn.
+	          À 0 vie : PartieTerminee à t + DUREE_SCREAMER, puis à la fin de DUREE_GAME_OVER : retour au lobby.
+	          Victoire : écran de félicitations, puis retour au lobby au clic (ChoixFin « Lobby ») ou après
+	          DELAI_RETOUR_LOBBY. Retour au lobby : téléportation vers un serveur public (le lobby) depuis le
+	          serveur de partie réservé ; dans Studio (pas de téléportation), nouveau personnage au Lobby.SpawnLobby.
 	          Chaque prise a un numéro par joueur : un task.delay d'une prise abandonnée (joueur parti,
 	          personnage recréé) ne fait plus rien.
 	          L'ancien ServerStorage.PartieEchoueeEvent est retiré : personne ne l'écoutait (cherché dans src/
 	          et dans Studio le 2026-11-28 ; seul MonstreIA_Complet, désactivé, le créait aussi).
 	Origine : ÉCRIT PAR CLAUDE
 	Auteur  : Romain Lesur
-	Date    : 2026-11-24 (modifié : 2026-11-28, refait selon CONTRAT.md : screamer, écran noir, figer sans tuer)
+	Date    : 2026-11-24 (modifié : 2026-11-28, refait selon CONTRAT.md : screamer, écran noir, figer sans tuer ;
+	          2026-12-14, fin de partie = retour au lobby)
 ]]
 
 local Players = game:GetService("Players")
@@ -60,6 +63,7 @@ type Prise = {
 
 local numeros: { [Player]: number } = {}    -- dernier numéro de séquence donné à chaque joueur
 local prises: { [Player]: Prise } = {}      -- prise en cours (absente sinon)
+local victorieux: { [Player]: Prise } = {}  -- joueurs sur l'écran de félicitations, en attente du retour au lobby
 
 -- Nouveau numéro : tout task.delay qui porte un ancien numéro devient sans effet
 local function nouveauNumero(joueur: Player): number
@@ -138,16 +142,60 @@ local function relancer(joueur: Player, refaireManoir: boolean)
 	end
 end
 
--- Fin de l'écran noir (ou de l'écran de fin) : relance si plus de vie, dé-figer, Respawn, invincibilité
-local function terminer(joueur: Player, prise: Prise, partieFinie: boolean, victoire: boolean?)
-	if partieFinie then
-		relancer(joueur, victoire == true or not equipierEnJeu(joueur))
-	end
+-- Fin de l'écran noir : dé-figer, Respawn, invincibilité
+local function terminer(joueur: Player, prise: Prise)
 	defiger(joueur, prise)
 	prises[joueur] = nil
 	Evenements.Respawn:FireClient(joueur)
 	programmerFinInvincibilite(joueur, prise.numero)
 end
+
+-- Serveur de partie réservé par LobbyZones (un serveur privé payant a un propriétaire : ce n'est pas une partie)
+local serveurDePartie = game.PrivateServerId ~= "" and game.PrivateServerOwnerId == 0
+
+local enRoute: { [Player]: boolean } = {} -- téléportation vers le lobby demandée, pas encore partie
+
+-- Retour dans la cour de ce serveur (Studio, ou téléportation ratée)
+local function retourSurPlace(joueur: Player)
+	-- shortcut: retour sur place (Studio ou téléportation ratée) : l'intro du client ne se rejoue pas, une 2e partie
+	-- dans la même session part sans écran titre ni chrono ; à revoir si lobby et parties partagent un jour un serveur.
+	joueur:SetAttribute("EnJeu", nil)
+	joueur:SetAttribute("DansLeManoir", nil) -- LobbyZones ne le replace plus au manoir ; Eclairage rend la lumière
+	joueur:SetAttribute("ChefGroupe", nil)
+	joueur:SetAttribute("Invulnerable", false)
+	relancer(joueur, not equipierEnJeu(joueur)) -- manoir remis en ordre s'il n'y reste personne
+	joueur:LoadCharacter() -- seul spawn actif : Lobby.SpawnLobby
+	Evenements.Respawn:FireClient(joueur) -- le client ferme l'écran de fin ou de félicitations
+end
+
+-- Fin de partie (victoire ou plus de vie) : retour au lobby, c'est-à-dire un serveur public de la place
+local function retourAuLobby(joueur: Player)
+	if joueur.Parent ~= Players or enRoute[joueur] then
+		return
+	end
+	victorieux[joueur] = nil
+	prises[joueur] = nil
+	nouveauNumero(joueur) -- les task.delay de la prise ou de la victoire ne font plus rien
+	if serveurDePartie then
+		enRoute[joueur] = true
+		local ok, err = pcall(TeleportService.TeleportAsync, TeleportService, game.PlaceId, { joueur })
+		if ok then
+			return -- reste sous l'écran noir jusqu'au départ (ou TeleportInitFailed plus bas)
+		end
+		enRoute[joueur] = nil
+		warn("Vies : retour au lobby impossible (" .. tostring(err) .. "), retour dans la cour de ce serveur")
+	end
+	retourSurPlace(joueur)
+end
+
+-- La téléportation peut échouer après coup (serveur plein, réseau) : sans ça, le joueur resterait sous l'écran noir
+TeleportService.TeleportInitFailed:Connect(function(joueur: Player, _resultat, message: string)
+	if enRoute[joueur] then
+		enRoute[joueur] = nil
+		warn("Vies : retour au lobby raté (" .. tostring(message) .. "), retour dans la cour de ce serveur")
+		retourSurPlace(joueur)
+	end
+end)
 
 local function surContact(joueur: unknown)
 	-- BindableEvent serveur : seul MonstreIA l'émet, mais on vérifie quand même ce qu'on reçoit
@@ -215,8 +263,13 @@ local function surContact(joueur: unknown)
 	end)
 	local duree = if partieFinie then Reglages.DUREE_GAME_OVER else Reglages.DUREE_ECRAN_NOIR
 	task.delay(Reglages.DUREE_SCREAMER + duree, function()
-		if encoreValide() then
-			terminer(j, prise, partieFinie)
+		if not encoreValide() then
+			return
+		end
+		if partieFinie then
+			retourAuLobby(j)
+		else
+			terminer(j, prise)
 		end
 	end)
 end
@@ -241,19 +294,7 @@ local function surPersonnage(joueur: Player, personnage: Model)
 end
 
 -- Victoire : tout est propre, un joueur ouvre la porte d'entrée la clé en main : toute l'équipe en jeu gagne.
--- Le serveur seul décide et chronomètre. L'écran reste jusqu'au choix du joueur (ChoixFin) ou DELAI_CHOIX_FIN.
-local victorieux: { [Player]: Prise } = {} -- joueurs sur l'écran de victoire, en attente de leur choix
-
-local function rejouer(joueur: Player, prise: Prise)
-	if victorieux[joueur] ~= prise then
-		return
-	end
-	victorieux[joueur] = nil
-	if estActuel(joueur, prise.numero) and joueur.Character == prise.personnage then
-		teleporterAuSpawn(prise)
-		terminer(joueur, prise, true, true) -- 3 vies, taches remises à zéro, chrono relancé
-	end
-end
+-- Le serveur seul décide et chronomètre. Félicitations, puis lobby au clic (ChoixFin) ou après DELAI_RETOUR_LOBBY.
 
 local function gagner(joueur: Player, personnage: Model, racine: BasePart): number
 	joueur:SetAttribute("Invulnerable", true)
@@ -270,7 +311,11 @@ local function gagner(joueur: Player, personnage: Model, racine: BasePart): numb
 	local duree = if type(debut) == "number" then workspace:GetServerTimeNow() - debut else 0
 	local vies = joueur:GetAttribute("Vies")
 	Evenements.Victoire:FireClient(joueur, duree, Modes.courant().nom, if type(vies) == "number" then vies else 0)
-	task.delay(Reglages.DELAI_CHOIX_FIN, rejouer, joueur, prise)
+	task.delay(Reglages.DELAI_RETOUR_LOBBY, function()
+		if victorieux[joueur] == prise then
+			retourAuLobby(joueur)
+		end
+	end)
 	return duree
 end
 
@@ -294,21 +339,11 @@ local function gagnerEnEquipe()
 	end
 end
 
--- « Rejouer » ou « Quitter » : seulement pour un joueur sur l'écran de victoire
+-- « Retour au lobby » : seulement pour un joueur sur l'écran de félicitations
 Evenements.ChoixFin.OnServerEvent:Connect(function(joueur: Player, choix: unknown)
-	local prise = victorieux[joueur]
-	if not prise or (choix ~= "Rejouer" and choix ~= "Quitter") then
-		return
+	if victorieux[joueur] and choix == "Lobby" then
+		retourAuLobby(joueur)
 	end
-	if choix == "Quitter" and game.PrivateServerId ~= "" then
-		-- serveur de partie réservé (LobbyZones) : retour vers un serveur public de la place, c'est-à-dire le lobby
-		local ok, err = pcall(TeleportService.TeleportAsync, TeleportService, game.PlaceId, { joueur })
-		if ok then
-			return
-		end
-		warn("Vies : retour au lobby impossible (" .. tostring(err) .. "), on rejoue")
-	end
-	rejouer(joueur, prise) -- dans Studio (pas de serveur réservé), Quitter relance aussi la partie
 end)
 
 -- ===== Porte d'entrée : s'ouvre seulement avec la clé EN MAIN (outil CleManoir de Cle.server) =====
@@ -422,6 +457,7 @@ Players.PlayerRemoving:Connect(function(joueur)
 	numeros[joueur] = nil
 	prises[joueur] = nil
 	victorieux[joueur] = nil
+	enRoute[joueur] = nil
 end)
 
 contact.Event:Connect(surContact)

@@ -13,7 +13,7 @@
 	          Usage : coller dans la barre de commande en mode Edit, puis enregistrer la place.
 	Origine : ÉCRIT PAR CLAUDE
 	Auteur  : Romain Lesur
-	Date    : 2026-12-14
+	Date    : 2026-12-14 (modifié : 2026-12-14, porte d'entrée solide pour la caméra)
 ]]
 
 local CollectionService = game:GetService("CollectionService")
@@ -270,8 +270,10 @@ do
 	local cf = CFrame.lookAt(p, p - Z) -- face vers le hall (-Z)
 	local porte = Instance.new("Model")
 	porte.Name = "PorteEntreeLobby"
+	-- solide (collision par défaut) : la caméra ne s'arrête que sur des pièces qui collisionnent ;
+	-- sinon, au spawn juste devant, elle recule jusqu'au mur et se retrouve dans le battant
 	local function piece(nom, taille, decalage, couleur, matiere)
-		return bloc(porte, nom, taille, cf * CFrame.new(decalage), couleur, matiere or Enum.Material.Wood, nil, false)
+		return bloc(porte, nom, taille, cf * CFrame.new(decalage), couleur, matiere or Enum.Material.Wood)
 	end
 	for s = -1, 1, 2 do
 		piece("Montant", Vector3.new(1.2, 19, 1.2), Vector3.new(s * 7, 9.5, -0.6), BOIS_SOMBRE)

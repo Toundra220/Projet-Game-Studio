@@ -4,7 +4,8 @@
 	          affichés sur les trois tableaux de la cour (Workspace.Lobby.Tableaux, construits par
 	          outils-studio/ConstruireTableaux) : rang, nom, photo, temps.
 	          Écrit à la victoire : BindableEvent serveur ServerStorage.TempsVictoire (userId, mode,
-	          secondes), tiré par Vies.server. Aucun RemoteEvent : un client ne peut pas envoyer de temps.
+	          secondes), tiré par Vies.server. Aucun RemoteEvent entrant : un client ne peut pas envoyer de temps.
+	          Après l'écriture, envoie à l'équipe son rang (RemoteEvent RangClassement) s'il est au tableau.
 	          Une partie en groupe est inscrite au nom du créateur du cercle (Vies.server).
 	          Un joueur n'a qu'une ligne par mode (son meilleur temps). Clé = UserId, valeur en millisecondes.
 	          Chaque serveur relit les tableaux toutes les PERIODE secondes.
@@ -12,16 +13,18 @@
 	          Access to API Services », elles ne vivent que le temps du test et le tableau le dit.
 Origine : ÉCRIT PAR CLAUDE
 Auteur  : Romain Lesur
-Date    : 2026-12-10
+Date    : 2026-12-10 (modifié : 2026-12-14, rang envoyé à l'équipe)
 ]]
 
 local DataStoreService = game:GetService("DataStoreService")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local ServerStorage = game:GetService("ServerStorage")
 local UserService = game:GetService("UserService")
 
 local Modes = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Modes"))
+local Evenements = require(script.Parent:WaitForChild("Evenements"))
 
 local PERIODE = 60   -- secondes entre deux lectures (loin des limites de requêtes)
 local LIGNES = 10
@@ -123,16 +126,17 @@ local function tableau(mode: string): Instance?
 	return modele and modele:FindFirstChild("Feuille", true)
 end
 
-local function afficher(mode: string)
+-- Met à jour le tableau du mode et rend les entrées lues (nil si la lecture a échoué)
+local function afficher(mode: string): { Entree }?
+	local entrees = lire(mode)
 	local feuille = tableau(mode)
 	if not feuille then
-		return
+		return entrees
 	end
-	local entrees = lire(mode)
 	local note = feuille:FindFirstChild("Note") :: TextLabel
 	if not entrees then
 		note.Text = "Classement indisponible pour le moment." -- on garde les lignes déjà affichées
-		return
+		return nil
 	end
 	chercherNoms(entrees)
 	for rang = 1, LIGNES do
@@ -147,6 +151,43 @@ local function afficher(mode: string)
 	end
 	(feuille:FindFirstChild("Vide") :: TextLabel).Visible = #entrees == 0
 	note.Text = if sansMagasin then "Test Studio : temps non sauvegardés." else ""
+	return entrees
+end
+
+-- Rang de userId une fois ms écrit, dans les LIGNES premiers, sinon nil. La liste lue juste après l'écriture
+-- peut être l'ancienne (cache de l'OrderedDataStore) : on y remet nous-mêmes le temps qu'on vient d'écrire.
+local function rangApres(entrees: { Entree }, userId: number, ms: number): number?
+	local liste: { Entree } = {}
+	local trouve = false
+	for _, e in entrees do
+		if e.userId == userId then
+			trouve = true
+			table.insert(liste, { userId = userId, ms = math.min(e.ms, ms) })
+		else
+			table.insert(liste, e)
+		end
+	end
+	if not trouve then
+		table.insert(liste, { userId = userId, ms = ms })
+	end
+	table.sort(liste, function(a, b)
+		return a.ms < b.ms
+	end)
+	for rang = 1, math.min(#liste, LIGNES) do
+		if liste[rang].userId == userId then
+			return rang
+		end
+	end
+	return nil
+end
+do -- vérifications : liste en retard, meilleur temps gardé, hors tableau
+	local l = { { userId = 1, ms = 500 }, { userId = 2, ms = 900 } }
+	assert(rangApres(l, 3, 700) == 2 and rangApres(l, 2, 400) == 1 and rangApres(l, 1, 800) == 1, "Classement.rangApres faux")
+	local plein = {}
+	for i = 1, LIGNES do
+		plein[i] = { userId = i, ms = i }
+	end
+	assert(rangApres(plein, 99, 1000) == nil, "Classement.rangApres hors tableau")
 end
 
 local enCours = 0 -- écritures pas finies : le serveur les attend avant de fermer
@@ -167,7 +208,21 @@ local function enregistrer(userId: number, mode: string, ms: number)
 		memoire[mode] = temps
 	end
 	enCours -= 1
-	afficher(mode)
+	-- rang de l'équipe (représentée par son chef) envoyé à ses membres, s'il est dans le tableau
+	local entrees = afficher(mode)
+	if not entrees then
+		return
+	end
+	local rang = rangApres(entrees, userId, ms)
+	if not rang then
+		return
+	end
+	for _, joueur in Players:GetPlayers() do
+		local chef = joueur:GetAttribute("ChefGroupe")
+		if (if type(chef) == "number" then chef else joueur.UserId) == userId then
+			Evenements.RangClassement:FireClient(joueur, rang, mode)
+		end
+	end
 end
 
 local victoire = ServerStorage:FindFirstChild("TempsVictoire")
