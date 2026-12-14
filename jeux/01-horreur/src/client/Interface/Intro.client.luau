@@ -4,8 +4,9 @@
 	          Tant que le serveur n'a pas posé « DansLeManoir » (LobbyZones), seule l'ambiance de nuit
 	          de la cour est appliquée, localement. Ensuite :
 	          1. Écran titre : caméra lente dans le hall du manoir, titre « Nettoyer les tâches », bouton « Commencer ».
-	          1 bis. Cinématique d'arrivée (5 à 6 s, bouton « Passer ») : façade de nuit, travelling vers la porte
-	             d'entrée, grincement, fondu au noir. Sautée si « mouvement réduit » est activé.
+	          1 bis. Cinématique d'arrivée (7 s, bouton « Passer ») : le manoir de dehors la nuit, travelling
+	             dans l'allée, la porte s'ouvre seule, on entre, fondu au noir. Décor, lumière, porte et sons :
+	             module CinematiqueArrivee. Sautée si « mouvement réduit » est activé.
 	          2. Tutoriel en fiches (parchemin, une capture du jeu par étape) : Précédent / Suivant / Jouer,
 	             et « Passer » pour qui connaît déjà.
 	          3. « Jouer » : rend la caméra et le personnage, réaffiche le HUD, envoie CommencerPartie
@@ -16,20 +17,19 @@
 	          Souris, tactile (Activated), clavier (Entrée, flèches) et manette (sélection auto, A).
 	Origine : ÉCRIT PAR CLAUDE
 	Auteur  : Romain Lesur
-	Date    : 2026-12-10 (modifié : 2026-12-14, cinématique d'arrivée)
+	Date    : 2026-12-10 (modifié : 2026-12-14, cinématique d'arrivée avec décor extérieur)
 ]]
 
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
 local Reglages = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Reglages"))
 local E = require(script.Parent:WaitForChild("ElementsInterface"))
-local Lecteur = require(script.Parent.Parent:WaitForChild("Audio"):WaitForChild("Lecteur") :: ModuleScript) :: any
+local CinematiqueArrivee = require(script.Parent:WaitForChild("CinematiqueArrivee"))
 
 local joueur = Players.LocalPlayer
 
@@ -75,20 +75,7 @@ local CAMERA_FIN = Vector3.new(227, 15, 188)
 local DUREE_TRAVELLING = 40 -- secondes pour un aller ; puis retour (aller-retour sans fin)
 
 -- Cinématique d'arrivée (après « Commencer », avant le tutoriel ; le chrono ne part qu'au « Jouer »).
--- La porte d'entrée est à (199.5, 10, 223), façade sud dégagée depuis que le lobby est un petit manoir
--- fermé plus loin (outils-studio/ConstruireLobbyManoir, z 380 à 480).
-type Plan = { de: Vector3, a: Vector3, vise: Vector3, duree: number }
-local PLANS_ARRIVEE: { Plan } = {
-	-- vue large de la façade depuis le coin de la cour
-	{ de = Vector3.new(140, 44, 335), a = Vector3.new(165, 36, 305), vise = Vector3.new(199.5, 22, 223), duree = 2.4 },
-	-- travelling vers la porte d'entrée
-	{ de = Vector3.new(199.5, 30, 300), a = Vector3.new(199.5, 11, 240), vise = Vector3.new(199.5, 10, 223), duree = 2.8 },
-}
-local FONDU_ARRIVEE = 0.7 -- noir sur la fin du dernier plan (ou après « Passer »), puis le hall et le tutoriel
--- Clair de lune local pendant les plans extérieurs (la nuit seule est noire avec l'éclairage du manoir)
-local LUNE = { ClockTime = 0, Brightness = 2, OutdoorAmbient = Color3.fromRGB(95, 105, 150) }
-local SON_VENT_ARRIVEE = "VENT_1" -- clés de Shared/Sons
-local SON_PORTE_ARRIVEE = "PORTE_ARRIVEE" -- à fournir (nil dans Sons : rien n'est joué)
+-- Plans, durées, lumière et sons : en haut de CinematiqueArrivee.luau.
 
 -- ===== Dans la cour : nuit et brume, pour ce joueur seulement =====
 if joueur:GetAttribute("DansLeManoir") ~= true then
@@ -480,24 +467,8 @@ local function lancerArrivee()
 		return
 	end
 
-	-- nuit et brume de la cour pendant les plans extérieurs, rendues avant le hall
-	local Lighting = game:GetService("Lighting")
-	local atmosphere = Lighting:FindFirstChildOfClass("Atmosphere")
-	local densite, couleur = atmosphere and atmosphere.Density, atmosphere and atmosphere.Color
-	local lumiere: any = Lighting -- accès par nom de propriété
-	local avant: { [string]: any } = {}
-	for propriete, valeur in LUNE do
-		avant[propriete] = lumiere[propriete]
-		lumiere[propriete] = valeur
-	end
-	if atmosphere then
-		atmosphere.Density = 0.38
-		atmosphere.Color = Color3.fromRGB(70, 78, 96)
-	end
-	local vent = Lecteur.creer(SON_VENT_ARRIVEE, Lecteur.Effets, SoundService)
-	if vent then
-		vent:Play()
-	end
+	-- décor extérieur, nuit, effets, porte et sons (tout est remis par sequence.finir())
+	local sequence = CinematiqueArrivee.demarrer()
 
 	local bandes = TweenInfo.new(0.4, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 	arrivee.Visible = true
@@ -505,23 +476,7 @@ local function lancerArrivee()
 	TweenService:Create(bandeBas, bandes, { Size = UDim2.fromScale(1, 0.11) }):Play()
 	selectionner(passerArrivee)
 
-	local debut = os.clock()
-	local total = 0
-	for _, plan in PLANS_ARRIVEE do
-		total += plan.duree
-	end
-	cameraArrivee = function(): CFrame
-		local t = os.clock() - debut
-		for i, plan in PLANS_ARRIVEE do
-			if t <= plan.duree or i == #PLANS_ARRIVEE then
-				local alpha = math.clamp(t / plan.duree, 0, 1)
-				alpha = (1 - math.cos(alpha * math.pi)) / 2 -- départ et arrivée en douceur
-				return CFrame.lookAt(plan.de:Lerp(plan.a, alpha), plan.vise)
-			end
-			t -= plan.duree
-		end
-		return CFrame.identity -- jamais atteint (liste non vide)
-	end
+	cameraArrivee = sequence.camera
 
 	local termine = false
 	local function finir()
@@ -530,31 +485,12 @@ local function lancerArrivee()
 		end
 		termine = true
 		passerArrivee.Visible = false
-		local porte = Lecteur.creer(SON_PORTE_ARRIVEE, Lecteur.Effets, SoundService)
-		if porte then
-			porte.Ended:Once(function()
-				porte:Destroy()
-			end)
-			porte:Play()
-		end
-		local noir = TweenService:Create(voile, TweenInfo.new(FONDU_ARRIVEE, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { BackgroundTransparency = 0 })
+		local noir = TweenService:Create(voile, TweenInfo.new(CinematiqueArrivee.FONDU, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { BackgroundTransparency = 0 })
 		noir:Play()
 		noir.Completed:Wait()
-		-- dans le noir : retour au hall, lumière du manoir, fin du vent
+		-- dans le noir : la porte se referme, lumière du manoir rendue, décor détruit, retour au hall
 		cameraArrivee = nil
-		for propriete, valeur in avant do
-			lumiere[propriete] = valeur
-		end
-		if atmosphere then
-			atmosphere.Density = densite :: number
-			atmosphere.Color = couleur :: Color3
-		end
-		if vent then
-			TweenService:Create(vent, TweenInfo.new(0.6), { Volume = 0 }):Play()
-			task.delay(0.6, function()
-				vent:Destroy()
-			end)
-		end
+		sequence.finir()
 		bandeHaut.Size = UDim2.fromScale(1, 0)
 		bandeBas.Size = UDim2.fromScale(1, 0)
 		ouvrirTutoriel()
@@ -566,7 +502,7 @@ local function lancerArrivee()
 	passerArrivee.Activated:Once(function()
 		task.spawn(finir)
 	end)
-	task.delay(math.max(total - FONDU_ARRIVEE, 0), finir)
+	task.delay(math.max(CinematiqueArrivee.DUREE - CinematiqueArrivee.FONDU, 0), finir)
 end
 
 local function suivant()
