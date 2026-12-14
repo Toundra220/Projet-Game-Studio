@@ -1,6 +1,6 @@
 --!strict
 --[[
-	Rôle    : zones d'attente de la cour (Workspace.Lobby.Zones, construit par outils-studio/ConstruireLobby).
+	Rôle    : zones d'attente du lobby (Workspace.Lobby.Zones, construit par outils-studio/ConstruireLobbyManoir).
 	          Le serveur seul décide : il regarde qui est dans chaque cercle (4 au plus, premiers arrivés),
 	          lance un décompte dès qu'il y a un joueur, écrit les panneaux (répliqués à tous), puis envoie
 	          le groupe dans son propre serveur réservé de la même place (TeleportService) : les parties

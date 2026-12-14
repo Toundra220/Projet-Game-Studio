@@ -4,6 +4,8 @@
 	          Les lignes sont remplies en jeu par Server/Classement.server.
 	          Relancer remplace seulement Workspace.Lobby.Tableaux. À relancer après ConstruireLobby.
 	          Usage : coller dans la barre de commande en mode Edit, puis enregistrer la place.
+	          REMPLACÉ le 2026-12-14 par ConstruireLobbyManoir (lobby en petit manoir fermé, qui reprend Zones,
+	          Tableaux et SpawnLobby) : ne plus relancer, sauf pour revenir à la cour (copie dans ServerStorage.Lobby_Ancien).
 Origine : ÉCRIT PAR CLAUDE
 Auteur  : Romain Lesur
 Date    : 2026-12-10
