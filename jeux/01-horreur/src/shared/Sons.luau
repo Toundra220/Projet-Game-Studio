@@ -39,6 +39,10 @@ local Sons = {
 
 	-- Cinématique d'arrivée (2026-12-14). À REMPLIR par Romain : grincement de la porte d'entrée qui s'ouvre (1 à 2 s)
 	PORTE_ARRIVEE = nil, -- "rbxassetid://A_REMPLIR"
+
+	-- Lobby (petit manoir, 2026-12-14). À REMPLIR par Romain : boucles discrètes, jouées bas et en 3D
+	LOBBY_FEU = nil, -- "rbxassetid://A_REMPLIR" crépitement de cheminée (boucle)
+	LOBBY_HORLOGE = nil, -- "rbxassetid://A_REMPLIR" tic-tac d'horloge comtoise (boucle)
 }
 
 return Sons

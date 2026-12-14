@@ -75,15 +75,14 @@ local CAMERA_FIN = Vector3.new(227, 15, 188)
 local DUREE_TRAVELLING = 40 -- secondes pour un aller ; puis retour (aller-retour sans fin)
 
 -- Cinématique d'arrivée (après « Commencer », avant le tutoriel ; le chrono ne part qu'au « Jouer »).
--- La porte d'entrée est à (199.5, 10, 223), la cour du côté +Z. Les tableaux des meilleurs temps
--- (29 studs de haut, z = 231) cachent la porte : le travelling s'arrête avant eux, dans le noir.
--- Si on les déplace, finir le dernier plan devant la porte (ex. a = (199.5, 10, 238), vise = (199.5, 10, 223)).
+-- La porte d'entrée est à (199.5, 10, 223), façade sud dégagée depuis que le lobby est un petit manoir
+-- fermé plus loin (outils-studio/ConstruireLobbyManoir, z 380 à 480).
 type Plan = { de: Vector3, a: Vector3, vise: Vector3, duree: number }
 local PLANS_ARRIVEE: { Plan } = {
 	-- vue large de la façade depuis le coin de la cour
 	{ de = Vector3.new(140, 44, 335), a = Vector3.new(165, 36, 305), vise = Vector3.new(199.5, 22, 223), duree = 2.4 },
 	-- travelling vers la porte d'entrée
-	{ de = Vector3.new(199.5, 40, 320), a = Vector3.new(199.5, 30, 262), vise = Vector3.new(199.5, 16, 223), duree = 2.8 },
+	{ de = Vector3.new(199.5, 30, 300), a = Vector3.new(199.5, 11, 240), vise = Vector3.new(199.5, 10, 223), duree = 2.8 },
 }
 local FONDU_ARRIVEE = 0.7 -- noir sur la fin du dernier plan (ou après « Passer »), puis le hall et le tutoriel
 -- Clair de lune local pendant les plans extérieurs (la nuit seule est noire avec l'éclairage du manoir)
