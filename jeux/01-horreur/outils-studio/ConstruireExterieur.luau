@@ -259,9 +259,11 @@ do
 	boite(d, "PiedroitD", Vector3.new(dr, SOL + 3.3, zCentre), Vector3.new(dr + 2.4, PORTE_H + 0.3, zCentre + 1.2), PIERRE_CLAIRE, Enum.Material.Concrete, true)
 	boite(d, "Linteau", Vector3.new(g - 3.2, PORTE_H + 0.3, zCentre), Vector3.new(dr + 3.2, PORTE_H + 2.8, zCentre + 1.6), PIERRE_CLAIRE, Enum.Material.Concrete, true)
 	-- ébrasement : cache le papier peint sur l'épaisseur du mur (n'existe que pendant la cinématique)
-	boite(d, "EbrasementG", Vector3.new(g, 0.3, Z_CENTRE - 1.8), Vector3.new(g + 0.3, PORTE_H + 0.3, zCentre), PIERRE_CLAIRE, Enum.Material.Concrete)
-	boite(d, "EbrasementD", Vector3.new(dr - 0.3, 0.3, Z_CENTRE - 1.8), Vector3.new(dr, PORTE_H + 0.3, zCentre), PIERRE_CLAIRE, Enum.Material.Concrete)
-	boite(d, "EbrasementHaut", Vector3.new(g, PORTE_H, Z_CENTRE - 1.8), Vector3.new(dr, PORTE_H + 0.3, zCentre), PIERRE_CLAIRE, Enum.Material.Concrete)
+	-- dépassent de 0,1 côté hall et sous le linteau : une face pile dans le plan du papier peint clignote (z-fighting)
+	local zHall = Z_CENTRE - 1.8 - 0.1
+	boite(d, "EbrasementG", Vector3.new(g, 0.3, zHall), Vector3.new(g + 0.3, PORTE_H, zCentre), PIERRE_CLAIRE, Enum.Material.Concrete)
+	boite(d, "EbrasementD", Vector3.new(dr - 0.3, 0.3, zHall), Vector3.new(dr, PORTE_H, zCentre), PIERRE_CLAIRE, Enum.Material.Concrete)
+	boite(d, "EbrasementHaut", Vector3.new(g, PORTE_H - 0.1, zHall), Vector3.new(dr, PORTE_H + 0.3, zCentre), PIERRE_CLAIRE, Enum.Material.Concrete)
 	boite(d, "Clef", Vector3.new(PORTE_X - 1.4, PORTE_H + 0.8, zCentre + 1.6), Vector3.new(PORTE_X + 1.4, PORTE_H + 3.6, zCentre + 2.1), PIERRE_CLAIRE, Enum.Material.Concrete)
 end
 
